@@ -5,10 +5,12 @@ abstract final class Routes {
   static const String register = '/register';
   static const String today = '/app';
   static const String projects = '/app/projects';
+  static const String notifications = '/app/notifications';
 
   static String join(String code) => '/join/$code';
   static String project(String projectId) => '/app/projects/$projectId';
   static String day(String projectId, String dayId) => '/app/projects/$projectId/days/$dayId';
+  static String changes(String projectId) => '/app/projects/$projectId/changes';
 
   /// The login or register address that returns to [from] afterwards.
   static String withFrom(String path, String? from) {

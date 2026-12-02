@@ -211,13 +211,7 @@ func ComputeImpact(day ShootingDay, in ImpactInput) Impact {
 // WillNotify counts who would get a notification: affected people who have an
 // account, except the person making the change — they already know.
 func (i Impact) WillNotify(actorParticipantID string) int {
-	n := 0
-	for _, p := range i.Participants {
-		if p.HasAccount && p.ID != actorParticipantID {
-			n++
-		}
-	}
-	return n
+	return len(i.Recipients(actorParticipantID))
 }
 
 // Fingerprint identifies exactly this impact: which scenes, which people, and

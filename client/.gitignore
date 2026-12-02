@@ -51,3 +51,6 @@ app.*.map.json
 .check.log
 .check.log.tmp
 .check-request
+
+# Firebase settings for push (see README). Not secret, but per-developer.
+firebase.json

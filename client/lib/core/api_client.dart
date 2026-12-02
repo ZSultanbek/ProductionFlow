@@ -225,7 +225,86 @@ class RealApi implements Backend {
     return ChangePreview.fromJson(body);
   }
 
+  @override
+  Future<AppliedChange> applyMoveDay(String dayId, DayMove move, String previewToken) async {
+    final body = await _send('POST', '/api/changes/apply', data: {
+      'kind': 'move_shooting_day',
+      'shooting_day_id': dayId,
+      'to': {
+        'shoot_date': ?move.shootDate,
+        'call_time': ?move.callTime,
+        'location': ?move.location,
+      },
+      'preview_token': previewToken,
+    });
+    return AppliedChange.fromJson(body);
+  }
+
+  // --- the change feed ---
+
+  @override
+  Future<List<ChangeEvent>> changes(String projectId, {String? dayId}) async {
+    // One page: the newest hundred. A feed is read from the top; nobody
+    // scrolls back through a whole shoot on a phone.
+    final body = await _send('GET', '/api/projects/$projectId/changes', query: {
+      'limit': 100,
+      'shooting_day_id': ?dayId,
+    });
+    return [
+      for (final item in body['data'] as List<dynamic>)
+        ChangeEvent.fromJson(item as Map<String, dynamic>),
+    ];
+  }
+
+  // --- notifications ---
+
+  @override
+  Future<Inbox> notifications() async {
+    return Inbox.fromJson(await _send('GET', '/api/me/notifications', query: {'limit': 50}));
+  }
+
+  @override
+  Future<void> markNotificationRead(String notificationId) async {
+    await _sendNoContent('POST', '/api/me/notifications/$notificationId/read');
+  }
+
+  @override
+  Future<void> markAllNotificationsRead() async {
+    await _sendNoContent('POST', '/api/me/notifications/read-all');
+  }
+
+  @override
+  Future<void> registerDevice(String token) async {
+    await _sendNoContent('POST', '/api/me/devices', data: {'token': token, 'platform': 'android'});
+  }
+
+  @override
+  Future<void> unregisterDevice(String token) async {
+    await _sendNoContent('DELETE', '/api/me/devices/${Uri.encodeComponent(token)}');
+  }
+
   // --- plumbing ---
+
+  /// For the endpoints that answer 204 with no body.
+  Future<void> _sendNoContent(String method, String path, {Map<String, dynamic>? data}) async {
+    final bearer = token();
+    try {
+      await _dio.request<dynamic>(
+        path,
+        data: data,
+        options: Options(
+          method: method,
+          headers: {if (bearer != null) 'Authorization': 'Bearer $bearer'},
+        ),
+      );
+    } on DioException catch (error) {
+      final failure = _toApiException(error);
+      if (failure.code == 'unauthorized') {
+        onUnauthorized();
+      }
+      throw failure;
+    }
+  }
 
   /// One request. Returns the decoded JSON object, or throws [ApiException].
   Future<Map<String, dynamic>> _send(

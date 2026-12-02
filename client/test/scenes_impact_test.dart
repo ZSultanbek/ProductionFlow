@@ -157,10 +157,36 @@ void main() {
     });
   });
 
-  group('the impact preview (US-07)', () {
+  group('the impact preview (US-07) and confirming it (US-08)', () {
     late FakeBackend backend;
     late Project project;
     late ShootingDay day;
+
+    const twoPeople = ChangePreview(
+      previewToken: 'token-1',
+      shootingDayId: 'd',
+      diff: {'location': FieldChange(from: 'Kok-Tobe', to: 'Studio B')},
+      scenes: [SceneRef(id: 's1', number: '12A', description: 'Rooftop argument, dusk')],
+      participants: [
+        AffectedParticipant(
+          id: 'p1',
+          displayName: 'Daniyar',
+          role: Roles.crew,
+          hasAccount: true,
+          onSetAllDay: true,
+          sceneNumbers: ['12A'],
+        ),
+        AffectedParticipant(
+          id: 'p2',
+          displayName: 'Ruslan',
+          role: Roles.crew,
+          hasAccount: false,
+          onSetAllDay: false,
+          sceneNumbers: ['12A'],
+        ),
+      ],
+      willNotifyCount: 1,
+    );
 
     Future<void> openCallSheet(WidgetTester tester) async {
       usePhoneSurface(tester);
@@ -172,43 +198,28 @@ void main() {
       );
     }
 
+    Future<void> previewLocation(WidgetTester tester, String location) async {
+      await tapAndSettle(tester, find.text('Move this day'));
+      await tester.enterText(textField('Location'), location);
+      await tapAndSettle(tester, filled('See who this affects'));
+    }
+
+    Future<void> confirm(WidgetTester tester, String label) async {
+      final button = find.text(label);
+      await tester.ensureVisible(button);
+      await tapAndSettle(tester, button);
+    }
+
     setUp(() {
       backend = FakeBackend();
       project = backend.addProject('Dead Air');
       day = backend.addDay(project.id, '2026-11-02', '07:30', 'Kok-Tobe');
     });
 
-    testWidgets('moving a day shows who and what it affects, and changes nothing', (tester) async {
-      backend.previewAnswer = const ChangePreview(
-        previewToken: 'token',
-        shootingDayId: 'd',
-        diff: {'location': FieldChange(from: 'Kok-Tobe', to: 'Studio B')},
-        scenes: [SceneRef(id: 's1', number: '12A', description: 'Rooftop argument, dusk')],
-        participants: [
-          AffectedParticipant(
-            id: 'p1',
-            displayName: 'Daniyar',
-            role: Roles.crew,
-            hasAccount: true,
-            onSetAllDay: true,
-            sceneNumbers: ['12A'],
-          ),
-          AffectedParticipant(
-            id: 'p2',
-            displayName: 'Ruslan',
-            role: Roles.crew,
-            hasAccount: false,
-            onSetAllDay: false,
-            sceneNumbers: ['12A'],
-          ),
-        ],
-        willNotifyCount: 1,
-      );
+    testWidgets('moving a day shows who and what it affects before anything changes', (tester) async {
+      backend.previewAnswer = twoPeople;
       await openCallSheet(tester);
-
-      await tapAndSettle(tester, find.text('Move this day'));
-      await tester.enterText(textField('Location'), 'Studio B');
-      await tapAndSettle(tester, filled('See who this affects'));
+      await previewLocation(tester, 'Studio B');
 
       // Only the field that changed is sent.
       expect(backend.previewRequests.single, {
@@ -219,20 +230,54 @@ void main() {
       });
 
       expect(find.text('Who this affects'), findsOneWidget);
-      expect(find.text('Kok-Tobe  →  Studio B'), findsOneWidget);
-      expect(find.text('Affects 1 scene and 2 people. 1 person would be notified.'), findsOneWidget);
+      expect(find.text('Studio B'), findsOneWidget);
       expect(find.text('Daniyar · crew'), findsOneWidget);
       expect(find.text('on set all day and in scene 12A'), findsOneWidget);
       expect(find.text('Ruslan · crew'), findsOneWidget);
       expect(find.text('no app'), findsOneWidget);
-
-      // Confirming is US-08: the button is there, switched off.
-      final confirm = tester.widget<FilledButton>(filled('Confirm change'));
-      expect(confirm.onPressed, isNull);
+      expect(find.text('Confirm and notify 1 person'), findsOneWidget);
+      // Looking is free: nothing was applied.
+      expect(backend.applied, isEmpty);
       expect(backend.dayList.single.location, 'Kok-Tobe');
     });
 
-    testWidgets('an empty day can be previewed and says nobody needs telling', (tester) async {
+    testWidgets('confirming moves the day, says who was told, and writes it in the history', (tester) async {
+      backend.previewAnswer = twoPeople;
+      await openCallSheet(tester);
+      await previewLocation(tester, 'Studio B');
+      await confirm(tester, 'Confirm and notify 1 person');
+
+      expect(backend.applied.single, (day.id, 'token-1'));
+      expect(find.text('Who this affects'), findsNothing);
+      expect(find.text('Day moved. 1 person notified.'), findsOneWidget);
+
+      // Back on the call sheet, which shows the new place and the change.
+      expect(find.text('Studio B'), findsOneWidget);
+      expect(find.text('Madina moved Mon 2 Nov'), findsOneWidget);
+      expect(find.text('- place  Kok-Tobe'), findsOneWidget);
+      expect(find.text('+ place  Studio B'), findsOneWidget);
+    });
+
+    testWidgets('a stale preview is not confirmed; looking again refreshes it', (tester) async {
+      backend.previewAnswer = twoPeople;
+      backend.applyError = const ApiException(code: 'preview_stale', message: 'changed');
+      await openCallSheet(tester);
+      await previewLocation(tester, 'Studio B');
+      await confirm(tester, 'Confirm and notify 1 person');
+
+      expect(find.text('The day or the people on it changed since you opened this. Nothing was changed.'), findsOneWidget);
+      expect(backend.dayList.single.location, 'Kok-Tobe');
+
+      backend.applyError = null;
+      await confirm(tester, 'Look again');
+      expect(backend.previewRequests, hasLength(2));
+      expect(find.text('Look again'), findsNothing);
+
+      await confirm(tester, 'Confirm and notify 1 person');
+      expect(backend.applied, hasLength(1));
+    });
+
+    testWidgets('an empty day can be moved and says nobody needs telling', (tester) async {
       backend.previewAnswer = const ChangePreview(
         previewToken: 'token',
         shootingDayId: 'd',
@@ -242,14 +287,11 @@ void main() {
         willNotifyCount: 0,
       );
       await openCallSheet(tester);
+      await previewLocation(tester, 'Studio B');
 
-      await tapAndSettle(tester, find.text('Move this day'));
-      await tester.enterText(textField('Location'), 'Studio B');
-      await tapAndSettle(tester, filled('See who this affects'));
-
-      expect(backend.previewRequests, hasLength(1));
-      expect(find.text('Affects 0 scenes and 0 people.'), findsOneWidget);
       expect(find.text('Nobody is attached to this day, so nobody needs to be told.'), findsOneWidget);
+      await confirm(tester, 'Confirm change');
+      expect(find.text('Day moved.'), findsOneWidget);
     });
 
     testWidgets('nothing changed on the form is caught before asking the server', (tester) async {
@@ -265,10 +307,7 @@ void main() {
     testWidgets("the server's reason is shown in the dialog", (tester) async {
       backend.previewError = const ApiException(code: 'forbidden', message: 'only a producer of this project can do that');
       await openCallSheet(tester);
-
-      await tapAndSettle(tester, find.text('Move this day'));
-      await tester.enterText(textField('Location'), 'Studio B');
-      await tapAndSettle(tester, filled('See who this affects'));
+      await previewLocation(tester, 'Studio B');
 
       expect(find.text('only a producer of this project can do that'), findsOneWidget);
       expect(find.text('Who this affects'), findsNothing);

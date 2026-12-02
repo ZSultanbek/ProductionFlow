@@ -42,6 +42,13 @@ class AppTheme {
   /// Text never runs wider than this; long lines are tiring to read.
   static const double maxContentWidth = 1120;
 
+  /// The two colours of a diff in the change feed, as in a git log: what a
+  /// field was (removed) and what it became (added). They are not accents —
+  /// they only ever colour the "-" and "+" lines.
+  static Color diffRemoved(ColorScheme scheme) => scheme.error;
+  static Color diffAdded(ColorScheme scheme) =>
+      scheme.brightness == Brightness.light ? const Color(0xFF2F6B3A) : const Color(0xFF9CCFA2);
+
   static ThemeData get light => _build(_lightScheme);
   static ThemeData get dark => _build(_darkScheme);
 

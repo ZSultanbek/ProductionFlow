@@ -26,6 +26,17 @@ class FakeBackend implements Backend {
   /// Day id to the ids of the people on set all day.
   final Map<String, List<String>> onSetAllDay = {};
 
+  /// The change feed, newest first, and my notifications.
+  final List<ChangeEvent> events = [];
+  final List<AppNotification> inbox = [];
+
+  /// Phones registered for push, and moves applied.
+  final List<String> devices = [];
+  final List<(String, String)> applied = [];
+
+  /// If set, applyMoveDay() fails with this.
+  ApiException? applyError;
+
   /// What `previewMoveDay` answers, and the requests it was asked.
   ChangePreview? previewAnswer;
   ApiException? previewError;
@@ -326,6 +337,80 @@ class FakeBackend implements Backend {
     }
     return answer;
   }
+
+  @override
+  Future<AppliedChange> applyMoveDay(String dayId, DayMove move, String previewToken) async {
+    final error = applyError;
+    if (error != null) {
+      throw error;
+    }
+    final day = _day(dayId);
+    final moved = ShootingDay(
+      id: day.id,
+      projectId: day.projectId,
+      shootDate: move.shootDate ?? day.shootDate,
+      callTime: move.callTime ?? day.callTime,
+      location: move.location ?? day.location,
+      sceneCount: day.sceneCount,
+    );
+    dayList[dayList.indexOf(day)] = moved;
+    applied.add((dayId, previewToken));
+    final event = ChangeEvent(
+      id: '${_id('event')}-0000-4000-8000-000000000000',
+      projectId: day.projectId,
+      actorName: 'Madina',
+      entityType: ChangeEvent.shootingDay,
+      entityId: day.id,
+      entityLabel: moved.shootDate,
+      diff: previewAnswer?.diff ?? const {},
+      createdAt: DateTime.utc(2026, 11, 2, 4),
+    );
+    events.insert(0, event);
+    return AppliedChange(day: moved, event: event, notifiedCount: previewAnswer?.willNotifyCount ?? 0);
+  }
+
+  @override
+  Future<List<ChangeEvent>> changes(String projectId, {String? dayId}) async {
+    return [
+      for (final event in events)
+        if (event.projectId == projectId && (dayId == null || event.entityId == dayId)) event,
+    ];
+  }
+
+  @override
+  Future<Inbox> notifications() async =>
+      Inbox(items: List.of(inbox), unreadCount: inbox.where((n) => !n.read).length);
+
+  @override
+  Future<void> markNotificationRead(String notificationId) async {
+    final index = inbox.indexWhere((n) => n.id == notificationId);
+    if (index < 0) {
+      throw const ApiException(code: 'notification_not_found', message: 'no such notification');
+    }
+    inbox[index] = _markedRead(inbox[index]);
+  }
+
+  @override
+  Future<void> markAllNotificationsRead() async {
+    for (var i = 0; i < inbox.length; i++) {
+      inbox[i] = _markedRead(inbox[i]);
+    }
+  }
+
+  @override
+  Future<void> registerDevice(String token) async => devices.add(token);
+
+  @override
+  Future<void> unregisterDevice(String token) async => devices.remove(token);
+
+  AppNotification _markedRead(AppNotification n) => AppNotification(
+    id: n.id,
+    projectId: n.projectId,
+    projectName: n.projectName,
+    event: n.event,
+    createdAt: n.createdAt,
+    read: true,
+  );
 
   // --- helpers ---
 

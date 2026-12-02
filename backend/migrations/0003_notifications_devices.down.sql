@@ -1,0 +1,4 @@
+BEGIN;
+DROP TABLE IF EXISTS device_token;
+DROP TABLE IF EXISTS notification;
+COMMIT;

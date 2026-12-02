@@ -218,7 +218,7 @@ CREATE INDEX shooting_day_participant_participant_idx
     ON shooting_day_participant (participant_id);
 ```
 
-**`0003_notifications`** (R3: US-09)
+**`0003_notifications_devices`** (US-08, US-09)
 
 ```sql
 CREATE TABLE notification (
@@ -232,6 +232,15 @@ CREATE TABLE notification (
 CREATE INDEX notification_recipient_unread_idx
     ON notification (recipient_participant_id, created_at DESC)
     WHERE read_at IS NULL;
+
+-- New with push (D13): one row per app install's Firebase token.
+CREATE TABLE device_token (
+    token      text        PRIMARY KEY,
+    user_id    uuid        NOT NULL REFERENCES app_user (id) ON DELETE CASCADE,
+    platform   text        NOT NULL CHECK (platform IN ('android')),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
 ```
 
 ### 3.4 Invariants
@@ -425,6 +434,7 @@ All from the environment. Existing ones are marked ✓.
 | `JWT_SECRET` | dev-only constant | **Required in prod**; the API refuses to start without it. 32+ random bytes |
 | `JWT_TTL_HOURS` | `168` | |
 | `PREVIEW_TTL_MINUTES` ✓ | `10` | How long a preview token can be confirmed |
+| `FCM_CREDENTIALS_JSON` ✓ | empty | Firebase service-account key file contents; empty = no push. Or `FCM_CREDENTIALS_FILE` with a path |
 | `CORS_ALLOWED_ORIGINS` | empty | e.g. `https://productionflow.pages.dev` |
 | `PUBLIC_WEB_URL` | `http://localhost:3000` | Used to build invite links: `{PUBLIC_WEB_URL}/join/{code}` |
 | `DB_MAX_CONNS` | `4` | |
@@ -755,9 +765,10 @@ reconstruct the reasoning from chat history.
 | D7 | Migrations run from CI before deploy | Run migrations at API startup | One place that touches the schema; a failed migration stops the deploy instead of crash-looping the API |
 | D8 | "Today" is sent by the client | Server computes today in `Asia/Almaty` | The server should not assume a time zone; the phone knows |
 | D9 | JWT, 7 days, no refresh | Short JWT + refresh token; server sessions | Simplest thing that is safe enough; CLAUDE.md already rules out refresh for the MVP |
-| D10 | Notifications in-app only for the MVP | Email via a transactional provider | No external account, no deliverability problems. Email can be added in R3 if time allows |
+| D10 | Notifications in-app only for the MVP (superseded by D13 for Android) | Email via a transactional provider | No external account, no deliverability problems. Email can be added in R3 if time allows |
 | D11 | Hand-written `fromJson`, no `json_serializable` | Code generation with `build_runner` | About a dozen small models; no generated files to keep in sync, no build step added to CI and the client Dockerfile |
 | D12 | Session in `shared_preferences`, behind a `SessionStore` interface | `flutter_secure_storage` (Android Keystore) | First-party plugin that tracks current Flutter and Android tooling; the token is short-lived and low-value. The interface keeps the swap cheap |
+| D13 | Android push through Firebase Cloud Messaging, sent by our own ~150-line client (`internal/push`) | Firebase Admin SDK for Go; polling from a background task | Push is the only way a moved call time reaches a phone that is asleep. The Admin SDK would add dozens of Google packages for two HTTPS calls; golang-jwt already signs the OAuth assertion. Off unless `FCM_CREDENTIALS_JSON` is set, so local runs need no Firebase |
 
 ---
 

@@ -28,6 +28,13 @@ dependencies:
   # localStorage in the browser. First-party plugin from the Flutter team.
   shared_preferences: ^2.3.0
 
+  # Push notifications on Android (US-09): a moved call time reaches a phone
+  # even when the app is closed. Google's official plugins; configured from
+  # --dart-define values, so the app builds without any Firebase project.
+  # See core/push.dart and the client README.
+  firebase_core: ^5.2.0
+  firebase_messaging: ^17.1.0
+
   # Part of the Flutter SDK. Used once, in main.dart, for usePathUrlStrategy():
   # real paths on the web (/join/abc) instead of /#/join/abc.
   flutter_web_plugins:

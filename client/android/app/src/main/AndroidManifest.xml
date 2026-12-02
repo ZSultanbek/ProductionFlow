@@ -3,6 +3,8 @@
          adds this to the debug manifest, so without this line a release APK
          installs fine and then silently cannot reach the server. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Android 13+ asks before an app may show notifications. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
         android:label="ProductionFlow"
         android:name="${applicationName}"
@@ -29,6 +31,15 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Pushes from the server (Firebase Cloud Messaging): the status bar
+             icon, and the channel to use if a message names none. MainActivity
+             creates the channel. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="schedule_changes" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

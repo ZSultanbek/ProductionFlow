@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/push.dart';
 import 'core/router.dart';
 import 'core/session.dart';
 import 'core/theme.dart';
@@ -31,15 +32,34 @@ Future<void> main() async {
   );
 }
 
-class ProductionFlowApp extends ConsumerWidget {
+class ProductionFlowApp extends ConsumerStatefulWidget {
   const ProductionFlowApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ProductionFlowApp> createState() => _ProductionFlowAppState();
+}
+
+class _ProductionFlowAppState extends ConsumerState<ProductionFlowApp> {
+  @override
+  void initState() {
+    super.initState();
+    // Whenever someone is logged in — at launch, or right after logging in —
+    // this phone signs up for their push notifications. Does nothing on the
+    // web, in tests, or in a build without Firebase settings.
+    ref.listenManual<Session?>(sessionProvider, (previous, next) {
+      if (next != null && previous?.user.id != next.user.id) {
+        ref.read(pushProvider).start();
+      }
+    }, fireImmediately: true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return MaterialApp.router(
       title: 'ProductionFlow',
       debugShowCheckedModeBanner: false,
       routerConfig: ref.watch(routerProvider),
+      scaffoldMessengerKey: messengerKey,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       // Follow the device. Both palettes are designed, so neither is a fallback.

@@ -23,17 +23,22 @@ func (f fakePinger) Ping(context.Context) error { return f.err }
 func testDeps(pingErr error) Deps {
 	projects := newFakeProjects()
 	days := newFakeDays(projects)
+	scenes := newFakeScenes(projects, days)
+	notes := &fakeNotifications{projects: projects, devices: map[string]string{}}
 	return Deps{
-		DB:           fakePinger{err: pingErr},
-		Users:        newFakeUsers(),
-		Projects:     projects,
-		Days:         days,
-		Scenes:       newFakeScenes(projects, days),
-		Tokens:       auth.NewTokens([]byte("test-secret-test-secret-test-secret"), time.Hour),
-		Previews:     auth.NewPreviews([]byte("test-secret-test-secret-test-secret"), 10*time.Minute),
-		Build:        BuildInfo{Version: "test", Commit: "abc1234", BuiltAt: "2026-01-01T00:00:00Z"},
-		Logger:       slog.New(slog.NewTextHandler(io.Discard, nil)),
-		PublicWebURL: "https://web.test",
+		DB:            fakePinger{err: pingErr},
+		Users:         newFakeUsers(),
+		Projects:      projects,
+		Days:          days,
+		Scenes:        scenes,
+		Changes:       &fakeChanges{projects: projects, days: days, scenes: scenes, notes: notes},
+		Notifications: notes,
+		Push:          &fakePush{sent: make(chan pushed, 10)},
+		Tokens:        auth.NewTokens([]byte("test-secret-test-secret-test-secret"), time.Hour),
+		Previews:      auth.NewPreviews([]byte("test-secret-test-secret-test-secret"), 10*time.Minute),
+		Build:         BuildInfo{Version: "test", Commit: "abc1234", BuiltAt: "2026-01-01T00:00:00Z"},
+		Logger:        slog.New(slog.NewTextHandler(io.Discard, nil)),
+		PublicWebURL:  "https://web.test",
 	}
 }
 

@@ -91,6 +91,30 @@ abstract class Backend {
     String? callTime,
     String? location,
   });
+
+  /// Producer only. Step two: makes the previewed move, logs it and notifies
+  /// the affected people. Throws `preview_stale` if anything changed since
+  /// the preview, `preview_expired` if it is too old — preview again.
+  Future<AppliedChange> applyMoveDay(String dayId, DayMove move, String previewToken);
+
+  // --- the change feed (US-08) ---
+
+  /// The newest changes in a project; with [dayId], only that day's history.
+  Future<List<ChangeEvent>> changes(String projectId, {String? dayId});
+
+  // --- notifications (US-09) ---
+
+  Future<Inbox> notifications();
+
+  Future<void> markNotificationRead(String notificationId);
+
+  Future<void> markAllNotificationsRead();
+
+  /// This phone's Firebase token, so pushes reach it.
+  Future<void> registerDevice(String token);
+
+  /// On logout, so the next person on this phone does not get our pushes.
+  Future<void> unregisterDevice(String token);
 }
 
 /// The one error type screens see. It mirrors the API's error envelope:

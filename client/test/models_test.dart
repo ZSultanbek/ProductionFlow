@@ -156,4 +156,40 @@ void main() {
     expect(ruslan.hasAccount, isFalse);
     expect(preview.willNotifyCount, 2);
   });
+
+  test('change feed fixture parses, with labels and a short id', () {
+    final events = dataOf('change_feed.json').map(ChangeEvent.fromJson).toList();
+    final moved = events.first;
+    expect(moved.entityType, ChangeEvent.shootingDay);
+    expect(moved.actorName, 'Madina');
+    expect(moved.diff['call_time']?.to, '07:30');
+    expect(moved.shortId, 'd111111');
+    expect(moved.createdAt.isUtc, isTrue);
+
+    final unscheduled = events[1];
+    expect(unscheduled.entityLabel, '21');
+    expect(unscheduled.diff['shooting_day_id']?.to, isNull);
+  });
+
+  test('notifications fixture parses, with the unread count', () {
+    final inbox = Inbox.fromJson(fixture('notifications.json'));
+    expect(inbox.unreadCount, 1);
+    expect(inbox.items.single.read, isFalse);
+    expect(inbox.items.single.projectName, 'Dead Air');
+    expect(inbox.items.single.event.diff['shoot_date']?.from, '2026-10-05');
+  });
+
+  test('a change event whose author left the project has no actor', () {
+    final event = ChangeEvent.fromJson({
+      'id': '11111111-2222-4333-8444-555555555555',
+      'project_id': 'p',
+      'actor': null,
+      'entity_type': 'scene',
+      'entity_id': 's',
+      'entity_label': '14',
+      'diff': <String, dynamic>{},
+      'created_at': '2026-11-02T09:00:00Z',
+    });
+    expect(event.actorName, isNull);
+  });
 }

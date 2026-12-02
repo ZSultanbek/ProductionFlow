@@ -121,12 +121,15 @@ Updated in the same PR that implements an endpoint.
 | `PATCH /api/scenes/{scene_id}` | US-06 | implemented |
 | `PUT /api/scenes/{scene_id}/participants` | US-06 | implemented |
 | `POST /api/changes/preview` | US-07 | implemented |
-| `POST /api/changes/apply` | US-08 | `501` |
-| `GET /api/projects/{project_id}/changes` | US-08 | `501` |
+| `POST /api/changes/apply` | US-08 | implemented |
+| `GET /api/projects/{project_id}/changes` | US-08 | implemented |
 | `GET /api/me/today` | US-05 | implemented |
 | `GET /api/me/schedule` | US-10 | `501` |
-| `GET /api/me/notifications` | US-09 | `501` |
-| `POST /api/me/notifications/{notification_id}/read` | US-09 | `501` |
+| `GET /api/me/notifications` | US-09 | implemented |
+| `POST /api/me/notifications/{notification_id}/read` | US-09 | implemented |
+| `POST /api/me/notifications/read-all` | US-09 | implemented |
+| `POST /api/me/devices` | US-09 | implemented |
+| `DELETE /api/me/devices/{token}` | US-09 | implemented |
 
 ---
 
@@ -218,6 +221,7 @@ project; the event stays. `diff` holds only the fields that changed.
   "actor": { "participant_id": "…uuid…", "display_name": "Madina" },
   "entity_type": "shooting_day",
   "entity_id": "…uuid…",
+  "entity_label": "2026-10-06",
   "diff": {
     "shoot_date": { "from": "2026-10-04", "to": "2026-10-06" },
     "call_time":  { "from": "07:30",      "to": "08:00" }
@@ -229,6 +233,11 @@ project; the event stays. `diff` holds only the fields that changed.
 `entity_type` is `shooting_day` (an applied change) or `scene` (a scene edit via
 `PATCH /api/scenes/{scene_id}`). Linking people to scenes or days does not write
 events in the MVP.
+
+`entity_label` names the thing for a reader, looked up when the event is read:
+the scene's `number`, or the day's **current** `shoot_date`. In a scene event,
+`diff.shooting_day_id` holds day ids (`null` = not on a day); the client shows
+them as dates from the project's day list.
 
 **AgendaDay** — a day as seen by one person, used by `/me/today` and `/me/schedule`.
 
@@ -655,9 +664,15 @@ Errors:
 
 ### GET /api/projects/{project_id}/changes
 
-The change feed. Any member. Newest first.
+The change feed. Any member. Newest first. Paged with `?cursor=&limit=`.
+
+Optional `?shooting_day_id=<uuid>`: only that day's history — the day's own
+applied changes, plus scenes moved onto or off it.
 
 `200`: `{ "data": [ChangeEvent], "next_cursor": "…" }`.
+
+Errors: `422 validation_failed` (bad `shooting_day_id`, `cursor` or `limit`),
+`404 project_not_found`.
 
 ---
 
@@ -726,9 +741,52 @@ Optional `?unread_only=true`. Newest first.
 
 Errors: `404 notification_not_found`.
 
+### POST /api/me/notifications/read-all
+
+`204`, no body. Marks every one of the caller's notifications read.
+
+### POST /api/me/devices
+
+Registers this phone for push notifications (Firebase Cloud Messaging). The app
+sends it after logging in and whenever Firebase rotates the token.
+
+```json
+{ "token": "…firebase registration token…", "platform": "android" }
+```
+
+`204`. A token belongs to one install: if another account registered the same
+token before, it moves to the caller — whoever logged in last on that phone
+gets its pushes.
+
+Errors: `422 validation_failed` (`platform` must be `android`).
+
+### DELETE /api/me/devices/{token}
+
+On logout. `204` whether or not the token was registered to the caller; only
+the caller's own token is ever removed.
+
+**What a push looks like.** One per affected person with an account and a
+registered phone, sent after `apply` commits (a failed push never undoes a
+change):
+
+```
+title: Dead Air · Mon 2 Nov moved
+body:  Now Wed 4 Nov, call 08:00 · Studio B
+data:  { "project_id": "…", "day_id": "…", "change_event_id": "…" }
+```
+
+Android channel id `schedule_changes`. Pushes are off unless the server has
+`FCM_CREDENTIALS_JSON`; in-app notifications work either way.
+
 ---
 
 ## Changes to this contract
+
+### 2 December 2026 — US-08 and US-09 implemented
+
+Additive only. `ChangeEvent` gains `entity_label`. The change feed takes
+`?shooting_day_id=` for one day's history. New: `POST /api/me/notifications/read-all`,
+`POST /api/me/devices` and `DELETE /api/me/devices/{token}` for Firebase push.
 
 ### 17 November 2026 — US-06 and US-07 implemented
 

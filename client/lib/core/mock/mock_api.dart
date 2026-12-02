@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/services.dart' show rootBundle;
 
@@ -36,6 +37,10 @@ class MockBackend implements Backend {
 
   /// Day id to the people on set all day.
   final Map<String, List<String>> _onSetAllDay = {};
+
+  /// The change feed, newest first, and my notifications.
+  final List<ChangeEvent> _events = [];
+  final List<AppNotification> _inbox = [];
 
   int _created = 0;
 
@@ -92,6 +97,12 @@ class MockBackend implements Backend {
         ),
       );
     }
+
+    final feed = await _read('change_feed.json');
+    for (final item in feed['data'] as List<dynamic>) {
+      _events.add(ChangeEvent.fromJson(item as Map<String, dynamic>));
+    }
+    _inbox.addAll(Inbox.fromJson(await _read('notifications.json')).items);
 
     // Madina, the logged-in producer, is on set for the whole first day.
     if (_days.isNotEmpty && _projects.isNotEmpty) {
@@ -401,6 +412,7 @@ class MockBackend implements Backend {
   Future<Scene> moveScene(String sceneId, String? shootingDayId) async {
     final entry = _scene(sceneId);
     await _requireProducer(entry.projectId);
+    _logSceneMove(entry, entry.dayId, shootingDayId);
     entry.dayId = shootingDayId;
     return _toScene(entry);
   }
@@ -478,7 +490,127 @@ class MockBackend implements Backend {
     );
   }
 
+  @override
+  Future<AppliedChange> applyMoveDay(String dayId, DayMove move, String previewToken) async {
+    final preview = await previewMoveDay(
+      dayId,
+      shootDate: move.shootDate,
+      callTime: move.callTime,
+      location: move.location,
+    );
+    final day = _day(dayId);
+    final moved = ShootingDay(
+      id: day.id,
+      projectId: day.projectId,
+      shootDate: move.shootDate ?? day.shootDate,
+      callTime: move.callTime ?? day.callTime,
+      location: move.location ?? day.location,
+      sceneCount: day.sceneCount,
+    );
+    _days[_days.indexOf(day)] = moved;
+
+    _created++;
+    final event = ChangeEvent(
+      id: _uuid(),
+      projectId: day.projectId,
+      actorName: _auth.user.displayName,
+      entityType: ChangeEvent.shootingDay,
+      entityId: day.id,
+      entityLabel: moved.shootDate,
+      diff: preview.diff,
+      createdAt: now().toUtc(),
+    );
+    _events.insert(0, event);
+    return AppliedChange(day: _withSceneCount(moved), event: event, notifiedCount: preview.willNotifyCount);
+  }
+
+  // --- the change feed and notifications ---
+
+  @override
+  Future<List<ChangeEvent>> changes(String projectId, {String? dayId}) async {
+    await project(projectId);
+    return [
+      for (final event in _events)
+        if (event.projectId == projectId &&
+            (dayId == null ||
+                event.entityId == dayId ||
+                event.diff['shooting_day_id']?.from == dayId ||
+                event.diff['shooting_day_id']?.to == dayId))
+          event,
+    ];
+  }
+
+  @override
+  Future<Inbox> notifications() async {
+    await _ready();
+    return Inbox(items: List.of(_inbox), unreadCount: _inbox.where((n) => !n.read).length);
+  }
+
+  @override
+  Future<void> markNotificationRead(String notificationId) async {
+    await _ready();
+    final index = _inbox.indexWhere((n) => n.id == notificationId);
+    if (index < 0) {
+      throw const ApiException(code: 'notification_not_found', message: 'no such notification');
+    }
+    _inbox[index] = _markedRead(_inbox[index]);
+  }
+
+  @override
+  Future<void> markAllNotificationsRead() async {
+    await _ready();
+    for (var i = 0; i < _inbox.length; i++) {
+      _inbox[i] = _markedRead(_inbox[i]);
+    }
+  }
+
+  static AppNotification _markedRead(AppNotification n) => AppNotification(
+    id: n.id,
+    projectId: n.projectId,
+    projectName: n.projectName,
+    event: n.event,
+    createdAt: n.createdAt,
+    read: true,
+  );
+
+  // No phone gets pushes from sample data.
+  @override
+  Future<void> registerDevice(String token) async {}
+
+  @override
+  Future<void> unregisterDevice(String token) async {}
+
   // --- helpers ---
+
+  final Random _random = Random();
+
+  /// A random id shaped like the server's, so short ids in the feed differ.
+  String _uuid() {
+    final hex = List.generate(32, (_) => _random.nextInt(16).toRadixString(16)).join();
+    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-'
+        '${hex.substring(16, 20)}-${hex.substring(20)}';
+  }
+
+  /// Scene moves are logged in the feed, as on the server.
+  void _logSceneMove(_MockScene entry, String? from, String? to) {
+    if (from == to) {
+      return;
+    }
+    _created++;
+    _events.insert(
+      0,
+      ChangeEvent(
+        id: _uuid(),
+        projectId: entry.projectId,
+        actorName: _auth.user.displayName,
+        entityType: ChangeEvent.scene,
+        entityId: entry.id,
+        entityLabel: entry.number,
+        diff: {'shooting_day_id': FieldChange(from: from, to: to)},
+        createdAt: now().toUtc(),
+      ),
+    );
+  }
 
   ShootingDay _day(String dayId) {
     for (final day in _days) {

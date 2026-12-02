@@ -39,3 +39,24 @@ String formatShootDate(String date) {
 
 /// Hours and minutes as the API writes call times: "07:30".
 String callTimeKey(int hour, int minute) => '${_two(hour)}:${_two(minute)}';
+
+/// When something happened, the way a feed says it: "just now", "5 min ago",
+/// "3 h ago", "yesterday", then "Mon 2 Nov". [at] is an instant (UTC from the
+/// API); it is compared with [now] as instants, so no time zone is involved.
+String timeAgo(DateTime at, DateTime now) {
+  final elapsed = now.difference(at);
+  if (elapsed.inMinutes < 1) {
+    return 'just now';
+  }
+  if (elapsed.inHours < 1) {
+    return '${elapsed.inMinutes} min ago';
+  }
+  if (elapsed.inHours < 24) {
+    return '${elapsed.inHours} h ago';
+  }
+  if (elapsed.inHours < 48) {
+    return 'yesterday';
+  }
+  // Older than that, the calendar date on this phone is what people recognise.
+  return formatShootDate(dateKey(at.toLocal()));
+}

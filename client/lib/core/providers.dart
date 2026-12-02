@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'api_client.dart';
@@ -70,6 +72,47 @@ final scenesProvider = FutureProvider.autoDispose.family<List<Scene>, String>((r
   ref.watch(_userIdProvider);
   return ref.watch(backendProvider).scenes(projectId);
 });
+
+/// A project's change feed, newest first.
+final changesProvider = FutureProvider.autoDispose.family<List<ChangeEvent>, String>((
+  ref,
+  projectId,
+) {
+  ref.watch(_userIdProvider);
+  return ref.watch(backendProvider).changes(projectId);
+});
+
+/// One day's history: its own moves and the scenes moved onto or off it.
+final dayHistoryProvider = FutureProvider.autoDispose
+    .family<List<ChangeEvent>, ({String projectId, String dayId})>((ref, key) {
+      ref.watch(_userIdProvider);
+      return ref.watch(backendProvider).changes(key.projectId, dayId: key.dayId);
+    });
+
+/// How often the bell checks for news while the app is open. On a phone push
+/// usually gets there first; on the web this is the only way news arrives.
+const Duration inboxRefresh = Duration(minutes: 1);
+
+/// My notifications and the unread count for the badge.
+final inboxProvider = FutureProvider.autoDispose<Inbox>((ref) {
+  final userId = ref.watch(_userIdProvider);
+  if (userId == null) {
+    return Inbox.empty;
+  }
+  final timer = Timer(inboxRefresh, ref.invalidateSelf);
+  ref.onDispose(timer.cancel);
+  return ref.watch(backendProvider).notifications();
+});
+
+/// After a change is applied, everything that shows that day is stale.
+void refreshAfterDayChange(WidgetRef ref, {required String projectId, required String dayId}) {
+  ref.invalidate(callSheetProvider(dayId));
+  ref.invalidate(daysProvider(projectId));
+  ref.invalidate(scenesProvider(projectId));
+  ref.invalidate(changesProvider(projectId));
+  ref.invalidate(dayHistoryProvider((projectId: projectId, dayId: dayId)));
+  ref.invalidate(todayProvider);
+}
 
 /// Today's days for the logged-in user. "Today" is the phone's local date.
 final todayProvider = FutureProvider.autoDispose<Today>((ref) {

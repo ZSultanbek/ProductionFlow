@@ -10,6 +10,7 @@ import '../../core/providers.dart';
 import '../../core/routes.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../changes/change_entry.dart';
 import '../people/add_person_dialog.dart';
 import '../scenes/add_scene_dialog.dart';
 import '../scenes/scene_dialogs.dart';
@@ -42,7 +43,17 @@ class ProjectPage extends ConsumerWidget {
     final project = ref.watch(projectProvider(projectId));
 
     return Scaffold(
-      appBar: AppBar(title: Text(project.value?.name ?? 'Project')),
+      appBar: AppBar(
+        title: Text(project.value?.name ?? 'Project'),
+        actions: [
+          IconButton(
+            tooltip: 'Changes',
+            icon: const Icon(Icons.history_rounded),
+            onPressed: () => context.go(Routes.changes(projectId)),
+          ),
+          const SizedBox(width: AppTheme.space2),
+        ],
+      ),
       floatingActionButton: project.value?.iAmProducer == true
           ? FloatingActionButton.extended(
               onPressed: () => _addDay(context, ref),
@@ -90,8 +101,7 @@ class _ProjectBody extends ConsumerWidget {
           const SizedBox(height: AppTheme.space6),
         ],
 
-        Text('Shooting days', style: theme.textTheme.headlineSmall),
-        const SizedBox(height: AppTheme.space4),
+        SectionHeader('Shooting days', count: days.value?.length),
 
         // The days load separately from the project, so the heading and the
         // invite link are already on screen while the list arrives.
@@ -139,6 +149,8 @@ class _ProjectBody extends ConsumerWidget {
         _UnscheduledScenes(project: project),
         const SizedBox(height: AppTheme.space7),
         _People(project: project),
+        const SizedBox(height: AppTheme.space7),
+        _RecentChanges(project: project),
 
         // Room for the floating button.
         const SizedBox(height: AppTheme.space8),
@@ -217,23 +229,44 @@ class _DayCard extends StatelessWidget {
       1 => '1 scene',
       final n => '$n scenes',
     };
+    // "Mon 2 Nov" → the three parts of a calendar tile.
+    final parts = formatShootDate(day.shootDate).split(' ');
 
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => context.go(Routes.day(day.projectId, day.id)),
         child: Padding(
-          padding: const EdgeInsets.all(AppTheme.space5),
+          padding: const EdgeInsets.all(AppTheme.space4),
           child: Row(
             children: [
+              // A page torn off a desk calendar: weekday, day, month.
+              Container(
+                width: 64,
+                padding: const EdgeInsets.symmetric(vertical: AppTheme.space2),
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+                ),
+                child: parts.length == 3
+                    ? Column(
+                        children: [
+                          Text(parts[0].toUpperCase(),
+                              style: theme.textTheme.labelSmall?.copyWith(color: scheme.onPrimaryContainer)),
+                          Text(parts[1],
+                              style: theme.textTheme.headlineMedium?.copyWith(color: scheme.onPrimaryContainer)),
+                          Text(parts[2],
+                              style: theme.textTheme.labelSmall?.copyWith(color: scheme.onPrimaryContainer)),
+                        ],
+                      )
+                    : Text(day.shootDate, textAlign: TextAlign.center),
+              ),
+              const SizedBox(width: AppTheme.space4),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      '${formatShootDate(day.shootDate)} · call ${day.callTime}',
-                      style: theme.textTheme.titleMedium,
-                    ),
+                    Text('Call ${day.callTime}', style: theme.textTheme.titleLarge),
                     const SizedBox(height: AppTheme.space1),
                     Text(
                       day.location.isEmpty ? 'Location not set yet' : day.location,
@@ -262,6 +295,8 @@ class _UnscheduledScenes extends ConsumerWidget {
 
   void _refresh(WidgetRef ref) {
     ref.invalidate(scenesProvider(project.id));
+    // Putting a scene on a day is written in the change feed.
+    ref.invalidate(changesProvider(project.id));
     ref.invalidate(daysProvider(project.id));
     ref.invalidate(todayProvider);
   }
@@ -301,8 +336,16 @@ class _UnscheduledScenes extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Not on a day yet', style: theme.textTheme.headlineSmall),
-        const SizedBox(height: AppTheme.space3),
+        SectionHeader(
+          'Not on a day yet',
+          action: project.iAmProducer
+              ? TextButton.icon(
+                  onPressed: () => _add(context, ref),
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: const Text('Add scene'),
+                )
+              : null,
+        ),
         scenes.when(
           loading: () => const LinearProgressIndicator(),
           error: (error, _) => FormError(describeError(error)),
@@ -341,14 +384,7 @@ class _UnscheduledScenes extends ConsumerWidget {
             );
           },
         ),
-        if (project.iAmProducer) ...[
-          const SizedBox(height: AppTheme.space2),
-          TextButton.icon(
-            onPressed: () => _add(context, ref),
-            icon: const Icon(Icons.add_rounded, size: 18),
-            label: const Text('Add scene'),
-          ),
-        ],
+
       ],
     );
   }
@@ -372,14 +408,22 @@ class _People extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final people = ref.watch(participantsProvider(project.id));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('People', style: theme.textTheme.headlineSmall),
-        const SizedBox(height: AppTheme.space3),
+        SectionHeader(
+          'People',
+          count: people.value?.length,
+          action: project.iAmProducer
+              ? TextButton.icon(
+                  onPressed: () => _add(context, ref),
+                  icon: const Icon(Icons.person_add_alt_outlined, size: 18),
+                  label: const Text('Add a person'),
+                )
+              : null,
+        ),
         people.when(
           loading: () => const LinearProgressIndicator(),
           error: (error, _) => FormError(describeError(error)),
@@ -389,6 +433,7 @@ class _People extends ConsumerWidget {
             children: [
               for (final person in list)
                 Chip(
+                  avatar: PersonAvatar(person.displayName, radius: 11),
                   label: Text(
                     person.hasAccount
                         ? '${person.displayName} · ${person.role}'
@@ -399,14 +444,41 @@ class _People extends ConsumerWidget {
             ],
           ),
         ),
-        if (project.iAmProducer) ...[
-          const SizedBox(height: AppTheme.space2),
-          TextButton.icon(
-            onPressed: () => _add(context, ref),
-            icon: const Icon(Icons.person_add_alt_outlined, size: 18),
-            label: const Text('Add a person'),
+      ],
+    );
+  }
+}
+
+/// The newest few entries of the change feed, with the way to the rest.
+class _RecentChanges extends ConsumerWidget {
+  const _RecentChanges({required this.project});
+
+  final Project project;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final changes = ref.watch(changesProvider(project.id));
+    final days = ref.watch(daysProvider(project.id)).value ?? const <ShootingDay>[];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeader(
+          'Recent changes',
+          action: TextButton(
+            onPressed: () => context.go(Routes.changes(project.id)),
+            child: const Text('All changes'),
           ),
-        ],
+        ),
+        changes.when(
+          loading: () => const LinearProgressIndicator(),
+          error: (error, _) => Text(describeError(error), style: Theme.of(context).textTheme.bodySmall),
+          data: (events) => ChangeTimeline(
+            events: events.take(3).toList(),
+            dayName: dayNamer(days),
+            empty: 'No changes yet. When a day moves, it is written down here.',
+          ),
+        ),
       ],
     );
   }

@@ -267,6 +267,7 @@ class PersonChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Chip(
+      avatar: PersonAvatar(person.displayName, radius: 11),
       label: Text('${person.displayName} · ${person.role}'),
       visualDensity: VisualDensity.compact,
     );
@@ -297,6 +298,96 @@ class BusyButton extends StatelessWidget {
               child: CircularProgressIndicator(strokeWidth: 2.5),
             )
           : Text(label),
+    );
+  }
+}
+
+/// A round initial for a person: quicker to scan in a list than a name alone.
+class PersonAvatar extends StatelessWidget {
+  const PersonAvatar(this.name, {super.key, this.radius = 16});
+
+  final String name;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final initial = name.trim().isEmpty ? '?' : name.trim().characters.first.toUpperCase();
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: scheme.secondaryContainer,
+      foregroundColor: scheme.onSecondaryContainer,
+      child: Text(
+        initial,
+        style: TextStyle(fontSize: radius * 0.9, fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+}
+
+/// A section heading with an optional count and an action on the right.
+class SectionHeader extends StatelessWidget {
+  const SectionHeader(this.title, {super.key, this.count, this.action});
+
+  final String title;
+  final int? count;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final n = count;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppTheme.space3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Flexible(child: Text(title, style: theme.textTheme.headlineSmall)),
+          if (n != null) ...[
+            const SizedBox(width: AppTheme.space2),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: AppTheme.space2, vertical: 2),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text('$n', style: theme.textTheme.labelMedium),
+            ),
+          ],
+          const Spacer(),
+          ?action,
+        ],
+      ),
+    );
+  }
+}
+
+/// A small rounded label: "no app", "crew", "unread".
+class Tag extends StatelessWidget {
+  const Tag(this.text, {super.key, this.strong = false});
+
+  final String text;
+
+  /// Uses the tertiary container — for the one thing that needs attention.
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppTheme.space2, vertical: 2),
+      decoration: BoxDecoration(
+        color: strong ? scheme.tertiaryContainer : scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(AppTheme.space2),
+      ),
+      child: Text(
+        text,
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: strong ? scheme.onTertiaryContainer : scheme.onSurfaceVariant,
+        ),
+      ),
     );
   }
 }

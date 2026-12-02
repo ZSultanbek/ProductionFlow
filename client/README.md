@@ -4,8 +4,10 @@ Flutter app for ProductionFlow. **Android and web only** — `ios/`, `macos/`,
 `windows/` and `linux/` are deliberately not in this project, and iOS is out of
 scope per CLAUDE.md.
 
-Release 1 is in: register and log in, projects, invite links, shooting days,
-the call sheet and the Today screen (US-01 to US-05).
+In so far: register and log in, projects, invite links, shooting days, the call
+sheet and the Today screen (US-01 to US-05); scenes and people, the impact
+preview and confirming it, the change history (US-06 to US-08); the Inbox and
+Android push notifications (US-09).
 
 ## Run it
 
@@ -30,6 +32,49 @@ flutter run -d chrome --dart-define=USE_MOCK=true
 
 Any email and password log in, as the producer of a sample project. Useful for
 working on screens, and as a fallback if the demo server is asleep.
+
+## Push notifications
+
+On Android the app gets a push when a day you are on moves, even when it is
+closed; tapping it opens that call sheet. This needs a (free) Firebase project.
+Without one the app builds and runs exactly the same — the Inbox still fills
+up, there is just no push. Nothing Firebase is ever needed on the web.
+
+One-time setup:
+
+1. [console.firebase.google.com](https://console.firebase.google.com) → **Add
+   project** (Analytics off is fine).
+2. **Add app → Android**, package name `kz.kbtu.productionflow`. Skip the
+   "download google-services.json" and SDK steps: the app does not use the file.
+3. **Project settings → General**, under the Android app, copy four values into
+   `client/firebase.json` (gitignored):
+
+   ```json
+   {
+     "FIREBASE_API_KEY": "AIza…",
+     "FIREBASE_APP_ID": "1:1234567890:android:abc123…",
+     "FIREBASE_SENDER_ID": "1234567890",
+     "FIREBASE_PROJECT_ID": "productionflow-xxxxx"
+   }
+   ```
+
+   (API key = "Web API key", sender id = "Project number".)
+4. **Project settings → Service accounts → Generate new private key.** That JSON
+   file is for the server and **is** a secret: never commit it. Give it to the
+   API as `FCM_CREDENTIALS_FILE=/path/to/key.json`, or paste its contents into
+   `FCM_CREDENTIALS_JSON` (that is how it goes on Render).
+
+Then run or build with the settings:
+
+```sh
+flutter run -d <android-device> --dart-define-from-file=firebase.json
+flutter build apk --release --dart-define-from-file=firebase.json
+```
+
+On first launch Android 13+ asks whether ProductionFlow may send notifications.
+The channel is called "Schedule changes" and can be silenced in system settings
+like any other. How it works end to end: `lib/core/push.dart` here,
+`backend/internal/push` on the server, and docs/api.md ("POST /api/me/devices").
 
 ## Build
 

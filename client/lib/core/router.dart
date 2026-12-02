@@ -4,8 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../features/app_shell/app_shell.dart';
 import '../features/auth/auth_pages.dart';
+import '../features/changes/changes_page.dart';
 import '../features/invite/join_page.dart';
 import '../features/landing/landing_page.dart';
+import '../features/notifications/notifications_page.dart';
 import '../features/projects/project_page.dart';
 import '../features/projects/projects_page.dart';
 import '../features/shooting_day/call_sheet_page.dart';
@@ -24,6 +26,8 @@ import 'session.dart';
 ///   /app/projects                  my projects
 ///   /app/projects/:id              one project: days, invite link
 ///   /app/projects/:id/days/:dayId  the call sheet
+///   /app/projects/:id/changes      the change feed
+///   /app/notifications             my notifications
 final routerProvider = Provider<GoRouter>((ref) {
   // go_router wants a Listenable to know when to re-run redirect; this turns
   // "the session provider changed" into one.
@@ -73,6 +77,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(path: Routes.today, builder: (context, state) => const TodayPage()),
           GoRoute(
+            path: Routes.notifications,
+            builder: (context, state) => const NotificationsPage(),
+          ),
+          GoRoute(
             path: Routes.projects,
             builder: (context, state) => const ProjectsPage(),
             routes: [
@@ -81,6 +89,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) =>
                     ProjectPage(projectId: state.pathParameters['projectId']!),
                 routes: [
+                  GoRoute(
+                    path: 'changes',
+                    builder: (context, state) =>
+                        ChangesPage(projectId: state.pathParameters['projectId']!),
+                  ),
                   GoRoute(
                     path: 'days/:dayId',
                     builder: (context, state) => CallSheetPage(

@@ -11,10 +11,13 @@ import '../shooting_day/add_day_dialog.dart' show PickerField;
 
 /// Step one of moving a day (US-07): pick the new date, call time or place.
 /// "See who this affects" asks the server for the impact preview, which writes
-/// nothing; the dialog pops with the [ChangePreview] for the next screen.
+/// nothing; the dialog pops with a [MovePreview] for the next screen.
 ///
 /// This is the only way the app changes a day's date, time or location — there
 /// is deliberately no plain edit form for them (CLAUDE.md).
+/// The move asked for, and what the server said it would affect.
+typedef MovePreview = ({DayMove move, ChangePreview preview});
+
 class MoveDayDialog extends ConsumerStatefulWidget {
   const MoveDayDialog({super.key, required this.sheet});
 
@@ -88,14 +91,15 @@ class _MoveDayDialogState extends ConsumerState<MoveDayDialog> {
       _fieldErrors = const {};
     });
     try {
+      final move = DayMove(shootDate: shootDate, callTime: callTime, location: newLocation);
       final preview = await ref.read(backendProvider).previewMoveDay(
         sheet.id,
-        shootDate: shootDate,
-        callTime: callTime,
-        location: newLocation,
+        shootDate: move.shootDate,
+        callTime: move.callTime,
+        location: move.location,
       );
       if (mounted) {
-        Navigator.of(context).pop(preview);
+        Navigator.of(context).pop<MovePreview>((move: move, preview: preview));
       }
     } on Object catch (error) {
       if (!mounted) {

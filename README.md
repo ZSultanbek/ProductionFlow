@@ -44,15 +44,17 @@ Release 1 is built on both sides: the API and the app for web and Android.
 | | Today's call sheet on a phone | ✅ | ✅ |
 | **R2 — Impact** | Scenes on a day, with the people needed in each | ✅ | ✅ |
 | | See who a change affects before confirming it | ✅ | ✅ |
-| | Confirm the change; it is recorded in the change feed | next | next |
-| **R3 — Stretch** | Notify only the people affected | planned | planned |
+| | Confirm the change; it is recorded in the change feed | ✅ | ✅ |
+| **R3 — Stretch** | Notify only the people affected — in the app and as an Android push | ✅ | ✅ |
 | | "My schedule": only my own days | planned | planned |
 
 A producer builds each day on its call sheet: adds scenes, picks who is needed
 in each and who is on set all day — including people added by name who never
-install the app. "Move this day" then shows exactly who and what the move
-affects. Confirming it is the next step (US-08); until then the preview is
-look-only and changes nothing.
+install the app. "Move this day" shows exactly who and what the move affects;
+confirming it moves the day, writes it into the project's change history (read
+like a git log) and notifies only those people — in the Inbox, and as a push on
+their Android phone. Push needs a Firebase project; without one, everything
+else still works ([client/README.md](client/README.md#push-notifications)).
 
 Not deployed yet. The plan is free tiers all the way — Neon for Postgres, Render
 for the API, Cloudflare Pages for the web app — and it is written up in

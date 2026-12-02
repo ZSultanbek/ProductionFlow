@@ -353,6 +353,131 @@ class ChangePreview {
   final int willNotifyCount;
 }
 
+/// A day move as asked for: only the fields that change are set.
+class DayMove {
+  const DayMove({this.shootDate, this.callTime, this.location});
+
+  final String? shootDate;
+  final String? callTime;
+  final String? location;
+
+  bool get isEmpty => shootDate == null && callTime == null && location == null;
+}
+
+/// One entry of a project's change feed (US-08): who changed what, and each
+/// field before and after. Append-only, like a commit log.
+class ChangeEvent {
+  const ChangeEvent({
+    required this.id,
+    required this.projectId,
+    required this.actorName,
+    required this.entityType,
+    required this.entityId,
+    required this.entityLabel,
+    required this.diff,
+    required this.createdAt,
+  });
+
+  factory ChangeEvent.fromJson(Map<String, dynamic> json) {
+    final actor = json['actor'] as Map<String, dynamic>?;
+    return ChangeEvent(
+      id: json['id'] as String,
+      projectId: json['project_id'] as String,
+      actorName: actor?['display_name'] as String?,
+      entityType: json['entity_type'] as String,
+      entityId: json['entity_id'] as String,
+      entityLabel: json['entity_label'] as String? ?? '',
+      diff: {
+        for (final entry in (json['diff'] as Map<String, dynamic>).entries)
+          entry.key: FieldChange.fromJson(entry.value as Map<String, dynamic>),
+      },
+      createdAt: DateTime.parse(json['created_at'] as String),
+    );
+  }
+
+  static const String shootingDay = 'shooting_day';
+  static const String scene = 'scene';
+
+  final String id;
+  final String projectId;
+
+  /// Null once that person has left the project; the event stays.
+  final String? actorName;
+  final String entityType;
+  final String entityId;
+
+  /// A scene's number, or a day's current date ("2026-11-04").
+  final String entityLabel;
+  final Map<String, FieldChange> diff;
+
+  /// An instant (UTC), unlike a call time — fine to show in local time.
+  final DateTime createdAt;
+
+  /// The first seven characters of the id, shown like a commit hash.
+  String get shortId => id.replaceAll('-', '').substring(0, 7);
+}
+
+/// A change event as delivered to me (US-09).
+class AppNotification {
+  const AppNotification({
+    required this.id,
+    required this.projectId,
+    required this.projectName,
+    required this.event,
+    required this.createdAt,
+    required this.read,
+  });
+
+  factory AppNotification.fromJson(Map<String, dynamic> json) {
+    final project = json['project'] as Map<String, dynamic>;
+    return AppNotification(
+      id: json['id'] as String,
+      projectId: project['id'] as String,
+      projectName: project['name'] as String,
+      event: ChangeEvent.fromJson(json['change_event'] as Map<String, dynamic>),
+      createdAt: DateTime.parse(json['created_at'] as String),
+      read: json['read_at'] != null,
+    );
+  }
+
+  final String id;
+  final String projectId;
+  final String projectName;
+  final ChangeEvent event;
+  final DateTime createdAt;
+  final bool read;
+}
+
+/// GET /api/me/notifications: the list and the number for the badge.
+class Inbox {
+  const Inbox({required this.items, required this.unreadCount});
+
+  factory Inbox.fromJson(Map<String, dynamic> json) => Inbox(
+    items: _list(json['data'], AppNotification.fromJson),
+    unreadCount: json['unread_count'] as int,
+  );
+
+  static const Inbox empty = Inbox(items: [], unreadCount: 0);
+
+  final List<AppNotification> items;
+  final int unreadCount;
+}
+
+/// POST /api/changes/apply: the day as it is now, and how many were told.
+class AppliedChange {
+  const AppliedChange({required this.day, required this.event, required this.notifiedCount});
+
+  factory AppliedChange.fromJson(Map<String, dynamic> json) => AppliedChange(
+    day: ShootingDay.fromJson(json['shooting_day'] as Map<String, dynamic>),
+    event: ChangeEvent.fromJson(json['change_event'] as Map<String, dynamic>),
+    notifiedCount: json['notified_count'] as int,
+  );
+
+  final ShootingDay day;
+  final ChangeEvent event;
+  final int notifiedCount;
+}
+
 /// A shooting day as seen by one person: which scenes they are in.
 class AgendaDay {
   const AgendaDay({

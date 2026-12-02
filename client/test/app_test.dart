@@ -377,7 +377,8 @@ void main() {
       expect(created.callTime, '07:00');
       expect(created.location, 'Studio 3');
 
-      expect(find.text('Mon 2 Nov · call 07:00'), findsOneWidget);
+      expect(find.text('Call 07:00'), findsOneWidget);
+      expect(find.text('MON'), findsOneWidget);
       expect(find.text('Studio 3'), findsOneWidget);
     });
 
@@ -412,7 +413,8 @@ void main() {
         location: '/app/projects/${project.id}',
       );
 
-      expect(find.text('Fri 20 Nov · call 07:00'), findsOneWidget);
+      expect(find.text('Call 07:00'), findsOneWidget);
+      expect(find.text('FRI'), findsOneWidget);
       expect(find.text('Add shooting day'), findsNothing);
       expect(find.text('Invite your crew'), findsNothing);
     });

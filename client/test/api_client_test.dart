@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:productionflow/core/api_client.dart';
 import 'package:productionflow/core/backend.dart';
+import 'package:productionflow/core/models.dart';
 
 /// Answers requests from a script instead of the network, and remembers what
 /// was asked.
@@ -271,5 +272,65 @@ void main() {
     expect(request.method, 'PATCH');
     expect(request.data, {'shooting_day_id': null});
     expect(scene.shootingDayId, isNull);
+  });
+
+  test('confirming a move sends the same change plus the preview token', () async {
+    final adapter = ScriptedAdapter(
+      (request) => (
+        200,
+        {
+          'shooting_day': {
+            'id': 'd1',
+            'project_id': 'p1',
+            'shoot_date': '2026-11-04',
+            'call_time': '07:30',
+            'location': 'Kok-Tobe',
+            'scene_count': 0,
+            'updated_at': '2026-11-02T09:00:00Z',
+          },
+          'change_event': {
+            'id': '11111111-2222-4333-8444-555555555555',
+            'project_id': 'p1',
+            'actor': {'participant_id': 'pa1', 'display_name': 'Madina'},
+            'entity_type': 'shooting_day',
+            'entity_id': 'd1',
+            'entity_label': '2026-11-04',
+            'diff': {
+              'shoot_date': {'from': '2026-11-02', 'to': '2026-11-04'},
+            },
+            'created_at': '2026-11-02T09:00:00Z',
+          },
+          'notified_count': 3,
+        },
+      ),
+    );
+
+    final applied = await apiWith(
+      adapter,
+    ).applyMoveDay('d1', const DayMove(shootDate: '2026-11-04'), 'tok');
+
+    expect(adapter.requests.single.path, '/api/changes/apply');
+    expect(adapter.requests.single.data, {
+      'kind': 'move_shooting_day',
+      'shooting_day_id': 'd1',
+      'to': {'shoot_date': '2026-11-04'},
+      'preview_token': 'tok',
+    });
+    expect(applied.notifiedCount, 3);
+    expect(applied.day.shootDate, '2026-11-04');
+  });
+
+  test('204 answers are fine, and a device token is put in the path safely', () async {
+    final adapter = ScriptedAdapter((request) => (204, null));
+    final api = apiWith(adapter);
+
+    await api.registerDevice('abc:def/ghi');
+    await api.unregisterDevice('abc:def/ghi');
+    await api.markNotificationRead('n1');
+
+    expect(adapter.requests[0].data, {'token': 'abc:def/ghi', 'platform': 'android'});
+    expect(adapter.requests[1].method, 'DELETE');
+    expect(adapter.requests[1].path, '/api/me/devices/abc%3Adef%2Fghi');
+    expect(adapter.requests[2].path, '/api/me/notifications/n1/read');
   });
 }

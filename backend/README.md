@@ -132,12 +132,15 @@ All optional — the defaults target the compose Postgres.
 | `JWT_TTL_HOURS` | `168` | Access token lifetime (7 days). No refresh flow in the MVP |
 | `PUBLIC_WEB_URL` | `http://localhost:3000` | Where the web app lives; invite links are `{PUBLIC_WEB_URL}/join/{code}` |
 | `CORS_ALLOWED_ORIGINS` | empty | Comma-separated browser origins allowed to call the API, e.g. `https://productionflow.pages.dev`. In dev, `http://localhost` on any port is allowed as well, for `flutter run -d chrome` |
+| `PREVIEW_TTL_MINUTES` | `10` | How long an impact preview can be confirmed |
+| `FCM_CREDENTIALS_JSON` | empty | Firebase service-account key file contents, for Android push. Empty = push off (in-app notifications still work). Or `FCM_CREDENTIALS_FILE` with a path. **Secret** |
 
 ## Layout
 
 ```
 cmd/api/main.go      wiring only — config, pool, router, graceful shutdown
 internal/config/     environment parsing with defaults
+internal/push/       Firebase Cloud Messaging sender (no SDK: an OAuth JWT + one POST)
 internal/domain/     entities + rules, including the impact computation. No SQL, no HTTP.
 internal/store/      pgx pool and queries, one file per aggregate. No rules.
 internal/http/       routes, handlers, middleware, DTOs. No rules, no SQL.

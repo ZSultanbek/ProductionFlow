@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/ZSultanbek/ProductionFlow/backend/internal/auth"
+	"github.com/ZSultanbek/ProductionFlow/backend/internal/push"
 )
 
 // Pinger is the slice of store.DB this package needs. Depending on the interface
@@ -28,7 +29,12 @@ type Deps struct {
 	Projects ProjectStore
 	Days     DayStore
 	Scenes   SceneStore
-	Tokens   *auth.Tokens
+	Changes  ChangeStore
+	// Notifications also holds the phones' push tokens.
+	Notifications NotificationStore
+	// Push delivers phone notifications; push.Disabled when not configured.
+	Push   push.Sender
+	Tokens *auth.Tokens
 	// Previews signs the token a change preview hands out, which apply checks.
 	Previews *auth.Previews
 	Build    BuildInfo
@@ -45,11 +51,7 @@ type Deps struct {
 // envelope. Move a line out of here when its handler lands, and update the
 // Status table in docs/api.md in the same PR.
 var notYetImplemented = []string{
-	"POST /api/changes/apply",
-	"GET /api/projects/{project_id}/changes",
 	"GET /api/me/schedule",
-	"GET /api/me/notifications",
-	"POST /api/me/notifications/{notification_id}/read",
 }
 
 // NewRouter registers the routes and wraps them in the middleware chain.
@@ -87,6 +89,14 @@ func NewRouter(deps Deps) http.Handler {
 	mux.HandleFunc("PUT /api/scenes/{scene_id}/participants", requireAuth(deps, handleSetSceneParticipants(deps)))
 
 	mux.HandleFunc("POST /api/changes/preview", requireAuth(deps, handlePreviewChange(deps)))
+	mux.HandleFunc("POST /api/changes/apply", requireAuth(deps, handleApplyChange(deps)))
+	mux.HandleFunc("GET /api/projects/{project_id}/changes", requireAuth(deps, handleListChanges(deps)))
+
+	mux.HandleFunc("GET /api/me/notifications", requireAuth(deps, handleListNotifications(deps)))
+	mux.HandleFunc("POST /api/me/notifications/{notification_id}/read", requireAuth(deps, handleReadNotification(deps)))
+	mux.HandleFunc("POST /api/me/notifications/read-all", requireAuth(deps, handleReadAllNotifications(deps)))
+	mux.HandleFunc("POST /api/me/devices", requireAuth(deps, handleSaveDevice(deps)))
+	mux.HandleFunc("DELETE /api/me/devices/{token}", requireAuth(deps, handleDeleteDevice(deps)))
 
 	for _, pattern := range notYetImplemented {
 		mux.HandleFunc(pattern, notImplemented)

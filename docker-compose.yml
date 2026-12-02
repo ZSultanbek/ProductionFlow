@@ -59,6 +59,9 @@ services:
       DATABASE_URL: postgres://productionflow:productionflow@postgres:5432/productionflow?sslmode=disable
       API_ADDR: ":8080"
       APP_ENV: ${APP_ENV:-dev}
+      # Android push. Empty = off; see client/README.md, "Push notifications".
+      # FCM_CREDENTIALS_JSON="$(cat key.json)" docker compose up
+      FCM_CREDENTIALS_JSON: ${FCM_CREDENTIALS_JSON:-}
     ports:
       # Exposed for curl and for pointing a locally-run Flutter app at it. The
       # browser does not use this port — the web container proxies /api instead.

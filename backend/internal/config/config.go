@@ -45,6 +45,9 @@ type Config struct {
 	// CORSAllowLocalhost admits http://localhost on any port. True only in dev,
 	// where `flutter run -d chrome` picks a new port every run.
 	CORSAllowLocalhost bool
+	// FirebaseCredentials is a Firebase service-account key file's contents.
+	// Empty means push notifications are off; in-app notifications still work.
+	FirebaseCredentials []byte
 }
 
 // Load reads the environment. A missing value takes its default; a value that
@@ -93,6 +96,18 @@ func Load() (Config, error) {
 			return Config{}, fmt.Errorf("PREVIEW_TTL_MINUTES: want a positive integer, got %q", raw)
 		}
 		cfg.PreviewTTL = time.Duration(minutes) * time.Minute
+	}
+
+	// The key file can come inline (FCM_CREDENTIALS_JSON — handy on Render,
+	// where it is pasted into an environment variable) or as a path.
+	if raw := os.Getenv("FCM_CREDENTIALS_JSON"); raw != "" {
+		cfg.FirebaseCredentials = []byte(raw)
+	} else if path := os.Getenv("FCM_CREDENTIALS_FILE"); path != "" {
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			return Config{}, fmt.Errorf("FCM_CREDENTIALS_FILE: %w", err)
+		}
+		cfg.FirebaseCredentials = raw
 	}
 
 	switch secret := os.Getenv("JWT_SECRET"); {

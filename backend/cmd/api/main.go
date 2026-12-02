@@ -17,6 +17,7 @@ import (
 	"github.com/ZSultanbek/ProductionFlow/backend/internal/auth"
 	"github.com/ZSultanbek/ProductionFlow/backend/internal/config"
 	apihttp "github.com/ZSultanbek/ProductionFlow/backend/internal/http"
+	"github.com/ZSultanbek/ProductionFlow/backend/internal/push"
 	"github.com/ZSultanbek/ProductionFlow/backend/internal/store"
 )
 
@@ -59,19 +60,36 @@ func run() error {
 		logger.Warn("database unreachable at startup, serving anyway", "error", err)
 	}
 
+	// Phone notifications are optional: without Firebase credentials the API
+	// still writes every in-app notification, it just does not push them.
+	var sender push.Sender = push.Disabled{}
+	if len(cfg.FirebaseCredentials) > 0 {
+		fcm, err := push.NewFCM(cfg.FirebaseCredentials, logger)
+		if err != nil {
+			return err
+		}
+		sender = fcm
+		logger.Info("push notifications on")
+	} else {
+		logger.Info("push notifications off: FCM_CREDENTIALS_JSON is not set")
+	}
+
 	srv := &http.Server{
 		Addr: cfg.Addr,
 		Handler: apihttp.NewRouter(apihttp.Deps{
-			DB:           db,
-			Users:        db,
-			Projects:     db,
-			Days:         db,
-			Scenes:       db,
-			Tokens:       auth.NewTokens(cfg.JWTSecret, cfg.JWTTTL),
-			Previews:     auth.NewPreviews(cfg.JWTSecret, cfg.PreviewTTL),
-			Build:        apihttp.BuildInfo{Version: version, Commit: commit, BuiltAt: builtAt},
-			Logger:       logger,
-			PublicWebURL: cfg.PublicWebURL,
+			DB:            db,
+			Users:         db,
+			Projects:      db,
+			Days:          db,
+			Scenes:        db,
+			Changes:       db,
+			Notifications: db,
+			Push:          sender,
+			Tokens:        auth.NewTokens(cfg.JWTSecret, cfg.JWTTTL),
+			Previews:      auth.NewPreviews(cfg.JWTSecret, cfg.PreviewTTL),
+			Build:         apihttp.BuildInfo{Version: version, Commit: commit, BuiltAt: builtAt},
+			Logger:        logger,
+			PublicWebURL:  cfg.PublicWebURL,
 			CORS: apihttp.CORS{
 				AllowedOrigins: cfg.CORSAllowedOrigins,
 				AllowLocalhost: cfg.CORSAllowLocalhost,

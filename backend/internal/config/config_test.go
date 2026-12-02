@@ -12,7 +12,7 @@ func clearEnv(t *testing.T) {
 	t.Helper()
 	for _, key := range []string{
 		"API_ADDR", "DATABASE_URL", "APP_ENV", "SHUTDOWN_TIMEOUT_SECONDS",
-		"JWT_SECRET", "JWT_TTL_HOURS", "PREVIEW_TTL_MINUTES", "PUBLIC_WEB_URL", "CORS_ALLOWED_ORIGINS",
+		"JWT_SECRET", "JWT_TTL_HOURS", "PREVIEW_TTL_MINUTES", "FCM_CREDENTIALS_JSON", "FCM_CREDENTIALS_FILE", "PUBLIC_WEB_URL", "CORS_ALLOWED_ORIGINS",
 	} {
 		t.Setenv(key, "")
 	}
@@ -139,5 +139,23 @@ func TestLoadCORS(t *testing.T) {
 	want := []string{"https://productionflow.pages.dev", "https://example.kz"}
 	if len(cfg.CORSAllowedOrigins) != 2 || cfg.CORSAllowedOrigins[0] != want[0] || cfg.CORSAllowedOrigins[1] != want[1] {
 		t.Errorf("origins = %q, want %q", cfg.CORSAllowedOrigins, want)
+	}
+}
+
+func TestLoadFirebaseCredentials(t *testing.T) {
+	clearEnv(t)
+	if cfg, _ := Load(); cfg.FirebaseCredentials != nil {
+		t.Error("push should be off by default")
+	}
+
+	t.Setenv("FCM_CREDENTIALS_JSON", `{"project_id":"p"}`)
+	if cfg, _ := Load(); string(cfg.FirebaseCredentials) != `{"project_id":"p"}` {
+		t.Errorf("inline credentials = %q", cfg.FirebaseCredentials)
+	}
+
+	t.Setenv("FCM_CREDENTIALS_JSON", "")
+	t.Setenv("FCM_CREDENTIALS_FILE", t.TempDir()+"/missing.json")
+	if _, err := Load(); err == nil {
+		t.Error("a missing credentials file was ignored")
 	}
 }

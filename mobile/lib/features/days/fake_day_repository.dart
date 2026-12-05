@@ -1,7 +1,9 @@
 import 'package:productionflow/core/api/api_exception.dart';
+import 'package:productionflow/features/days/affected_person.dart';
 import 'package:productionflow/features/days/call_sheet.dart';
 import 'package:productionflow/features/days/day_draft.dart';
 import 'package:productionflow/features/days/day_repository.dart';
+import 'package:productionflow/features/days/move_preview.dart';
 import 'package:productionflow/features/days/person_ref.dart';
 import 'package:productionflow/features/days/sheet_scene.dart';
 import 'package:productionflow/features/days/shooting_day.dart';
@@ -14,6 +16,11 @@ class FakeDayRepository implements DayRepository {
   ApiException? error;
   final Duration delay;
   int _created = 0;
+  int _previews = 0;
+
+  /// Set it to make the next apply answer `409 preview_stale`, as when
+  /// somebody changed the day between the preview and the confirmation.
+  bool stalePreviews = false;
 
   static final _updated = DateTime.utc(2026, 12, 1, 12);
   static const _aisha = PersonRef(
@@ -38,6 +45,25 @@ class FakeDayRepository implements DayRepository {
       number: '13',
       description: 'Insert: the note on the table',
       participants: [_aisha],
+    ),
+  ];
+
+  static const _affected = [
+    AffectedPerson(
+      id: 'pt-daniyar',
+      displayName: 'Daniyar',
+      role: 'crew',
+      hasAccount: true,
+      onDay: true,
+      sceneNumbers: ['12A'],
+    ),
+    AffectedPerson(
+      id: 'pt-aisha',
+      displayName: 'Aisha',
+      role: 'cast',
+      hasAccount: true,
+      onDay: false,
+      sceneNumbers: ['12A', '13'],
     ),
   ];
 
@@ -119,6 +145,48 @@ class FakeDayRepository implements DayRepository {
     );
     _days.add(day);
     return day;
+  }
+
+  @override
+  Future<MovePreview> previewMove(String dayId, DayDraft to) async {
+    await _wait();
+    final day = _find(dayId);
+    if (to.sameAs(day)) {
+      throw const ClientErrorException(
+        422,
+        'the day is already there',
+        code: 'no_change',
+      );
+    }
+    final busy = day.sceneCount > 0;
+    return MovePreview(
+      token: 'preview-${++_previews}',
+      scenes: busy ? _scenes : const [],
+      people: busy ? _affected : const [],
+      willNotifyCount: busy ? 2 : 0,
+    );
+  }
+
+  @override
+  Future<ShootingDay> applyMove(String dayId, DayDraft to, String token) async {
+    await _wait();
+    final day = _find(dayId);
+    // Like the API: only the latest preview of this day may be applied.
+    if (token != 'preview-$_previews' || stalePreviews) {
+      stalePreviews = false;
+      throw const ClientErrorException(
+        409,
+        'the day changed since the preview',
+        code: 'preview_stale',
+      );
+    }
+    final moved = day.copyWith(
+      shootDate: to.shootDate,
+      callTime: to.callTime,
+      location: to.location,
+    );
+    _days[_days.indexOf(day)] = moved;
+    return moved;
   }
 
   @override

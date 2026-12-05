@@ -87,6 +87,71 @@ void main() {
     );
   });
 
+  test('preview and apply post the same move; apply adds the token', () async {
+    final sent = <http.Request>[];
+    final repo = _repo((request) async {
+      sent.add(request);
+      return http.Response(
+        request.url.path.endsWith('preview')
+            ? '{"preview_token":"tok","affected":{"scenes":[],'
+                  '"participants":[]},"will_notify_count":0}'
+            : '{"shooting_day":$_day,"notified_count":0}',
+        200,
+      );
+    });
+    final to = DayDraft(
+      shootDate: DateTime(2026, 10, 6),
+      callTime: '08:00',
+      location: 'Kok-Tobe',
+    );
+
+    final preview = await repo.previewMove('d-1', to);
+    final moved = await repo.applyMove('d-1', to, preview.token);
+
+    final move = {
+      'kind': 'move_shooting_day',
+      'shooting_day_id': 'd-1',
+      'to': {
+        'shoot_date': '2026-10-06',
+        'call_time': '08:00',
+        'location': 'Kok-Tobe',
+      },
+    };
+    expect(sent[0].url.path, '/api/changes/preview');
+    expect(jsonDecode(sent[0].body), move);
+    expect(sent[1].url.path, '/api/changes/apply');
+    expect(jsonDecode(sent[1].body), {...move, 'preview_token': 'tok'});
+    expect(moved.id, 'd-1');
+  });
+
+  test('a stale preview is a 409 with its code', () {
+    final repo = _repo(
+      (_) async => http.Response(
+        '{"error":{"code":"preview_stale","message":"preview again"}}',
+        409,
+      ),
+    );
+
+    expect(
+      repo.applyMove(
+        'd-1',
+        DayDraft(
+          shootDate: DateTime(2026, 10, 6),
+          callTime: '08:00',
+          location: '',
+        ),
+        'tok',
+      ),
+      throwsA(
+        isA<ClientErrorException>().having(
+          (e) => e.code,
+          'code',
+          'preview_stale',
+        ),
+      ),
+    );
+  });
+
   test('a call sheet that is gone is a NotFoundException', () {
     final repo = _repo(
       (_) async => http.Response(

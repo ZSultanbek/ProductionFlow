@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:productionflow/core/app/home_screen.dart';
 import 'package:productionflow/core/app/routes.dart';
+import 'package:productionflow/features/about/about_screen.dart';
 import 'package:productionflow/features/auth/auth_model.dart';
 import 'package:productionflow/features/auth/login_screen.dart';
+import 'package:productionflow/features/settings/settings_model.dart';
 import 'package:provider/provider.dart';
 
 /// The MaterialApp and the auth gate (F3): the one place that decides
@@ -51,20 +53,26 @@ class _AppState extends State<App> {
     settings: s,
     builder: (_) => switch (s.name) {
       Routes.login => const LoginScreen(),
+      Routes.about => const AboutScreen(),
       _ => const HomeScreen(),
     },
   );
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'ProductionFlow',
-    navigatorKey: _navigator,
-    theme: ThemeData(colorSchemeSeed: _seed),
-    darkTheme: ThemeData(colorSchemeSeed: _seed, brightness: Brightness.dark),
-    // R28: the first screen depends on the stored token.
-    initialRoute: _signedIn ? Routes.home : Routes.login,
-    // Exactly one initial route: the login must not get home pushed under it.
-    onGenerateInitialRoutes: (name) => [_route(RouteSettings(name: name))],
-    onGenerateRoute: _route,
-  );
+  Widget build(BuildContext context) {
+    // select: the whole app rebuilds only when the theme changes.
+    final dark = context.select<SettingsModel, bool>((s) => s.dark);
+    return MaterialApp(
+      title: 'ProductionFlow',
+      navigatorKey: _navigator,
+      theme: ThemeData(colorSchemeSeed: _seed),
+      darkTheme: ThemeData(colorSchemeSeed: _seed, brightness: Brightness.dark),
+      themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+      // R28: the first screen depends on the stored token.
+      initialRoute: _signedIn ? Routes.home : Routes.login,
+      // Exactly one initial route: the login must not get home pushed under it.
+      onGenerateInitialRoutes: (name) => [_route(RouteSettings(name: name))],
+      onGenerateRoute: _route,
+    );
+  }
 }

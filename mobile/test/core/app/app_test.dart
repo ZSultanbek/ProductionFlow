@@ -6,6 +6,7 @@ import 'package:productionflow/core/app/app.dart';
 import 'package:productionflow/core/app/home_screen.dart';
 import 'package:productionflow/features/auth/auth_model.dart';
 import 'package:productionflow/features/auth/login_screen.dart';
+import 'package:productionflow/features/settings/settings_model.dart';
 import 'package:provider/provider.dart';
 
 import '../../fakes/fakes.dart';
@@ -15,7 +16,12 @@ Future<AuthModel> _pump(WidgetTester tester, {required String? token}) async {
   final auth = AuthModel(FakeAuthRepository(), store, signedIn: token != null);
   await tester.pumpWidget(
     MultiProvider(
-      providers: [ChangeNotifierProvider.value(value: auth)],
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => SettingsModel(MemorySettingsStore()),
+        ),
+        ChangeNotifierProvider.value(value: auth),
+      ],
       child: const App(),
     ),
   );

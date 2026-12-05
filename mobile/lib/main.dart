@@ -7,16 +7,21 @@ import 'package:productionflow/core/api/api_client.dart';
 import 'package:productionflow/core/app/app.dart';
 import 'package:productionflow/core/env.dart';
 import 'package:productionflow/core/storage/flutter_secure_store.dart';
+import 'package:productionflow/core/storage/prefs_settings_store.dart';
 import 'package:productionflow/features/auth/auth_model.dart';
 import 'package:productionflow/features/auth/auth_repository.dart';
 import 'package:productionflow/features/auth/fake_auth_repository.dart';
 import 'package:productionflow/features/auth/http_auth_repository.dart';
+import 'package:productionflow/features/settings/settings_model.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// R19: the composition root. The only file that names an Http… class.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   const store = FlutterSecureStore();
+  final settings = SettingsModel(PrefsSettingsStore(SharedPreferencesAsync()));
+  await settings.load(); // R20: before runApp, no flash of the wrong theme
   final signedIn = await store.readToken() != null;
 
   late final AuthModel authModel;
@@ -39,7 +44,10 @@ Future<void> main() async {
 
   runApp(
     MultiProvider(
-      providers: [ChangeNotifierProvider.value(value: authModel)],
+      providers: [
+        ChangeNotifierProvider.value(value: settings),
+        ChangeNotifierProvider.value(value: authModel),
+      ],
       child: const App(),
     ),
   );

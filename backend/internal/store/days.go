@@ -360,6 +360,39 @@ func (db *DB) SetDayParticipants(ctx context.Context, dayID string, participantI
 	return refs, nil
 }
 
+// DeleteEmptyDay removes a day that has nothing attached to it.
+//
+// A day with scenes or people on set returns ErrDayNotEmpty and nothing is
+// deleted: removing it would affect those people without the preview that every
+// other change to a day goes through. The row lock is the one links take, so a
+// scene cannot be put on the day between the check and the delete.
+func (db *DB) DeleteEmptyDay(ctx context.Context, dayID string) error {
+	err := db.WithTx(ctx, func(tx pgx.Tx) error {
+		if err := lockDays(ctx, tx, dayID); err != nil {
+			return err
+		}
+		var attached bool
+		if err := tx.QueryRow(ctx, `
+			SELECT EXISTS (SELECT 1 FROM scene WHERE shooting_day_id = $1)
+			    OR EXISTS (SELECT 1 FROM shooting_day_participant WHERE shooting_day_id = $1)`,
+			dayID).Scan(&attached); err != nil {
+			return err
+		}
+		if attached {
+			return ErrDayNotEmpty
+		}
+		_, err := tx.Exec(ctx, `DELETE FROM shooting_day WHERE id = $1`, dayID)
+		return err
+	})
+	if errors.Is(err, ErrDayNotEmpty) {
+		return ErrDayNotEmpty
+	}
+	if err != nil {
+		return fmt.Errorf("delete day: %w", err)
+	}
+	return nil
+}
+
 // lockDays takes a row lock on each given day for the rest of the transaction.
 //
 // Anything that changes who a day affects — its scenes, the people in them, the

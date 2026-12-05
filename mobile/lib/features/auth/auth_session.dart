@@ -11,7 +11,7 @@ class AuthSession {
 
   factory AuthSession.fromJson(Map<String, dynamic> json) => AuthSession(
     token: readField<String>(json, 'token'),
-    expiresAt: DateTime.parse(readField<String>(json, 'expires_at')),
+    expiresAt: readDate(json, 'expires_at'),
     // The nested object is parsed by its own fromJson.
     user: User.fromJson(readField<Map<String, dynamic>>(json, 'user')),
   );

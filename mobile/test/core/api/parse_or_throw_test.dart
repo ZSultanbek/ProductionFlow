@@ -39,6 +39,22 @@ void main() {
     );
   });
 
+  test('a date that is not a date names its field', () {
+    expect(
+      () => parseOrThrow(
+        'shooting day',
+        () => readDate({'shoot_date': 'tomorrow'}, 'shoot_date'),
+      ),
+      throwsA(
+        isA<BadResponseException>().having(
+          (e) => e.message,
+          'message',
+          contains('"shoot_date" is not a date'),
+        ),
+      ),
+    );
+  });
+
   test('a cast that fails the old way is caught too', () {
     expect(
       () => parseOrThrow('place', () => ('x' as dynamic) as int),

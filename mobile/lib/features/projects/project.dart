@@ -15,7 +15,7 @@ class Project {
     id: readField<String>(json, 'id'),
     name: readField<String>(json, 'name'),
     myRole: readField<String>(json, 'my_role'),
-    createdAt: DateTime.parse(readField<String>(json, 'created_at')),
+    createdAt: readDate(json, 'created_at'),
     // The API sends both as null unless I am the producer.
     inviteCode: readField<String?>(json, 'invite_code'),
     inviteUrl: readField<String?>(json, 'invite_url'),

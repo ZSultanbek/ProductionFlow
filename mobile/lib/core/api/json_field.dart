@@ -8,3 +8,12 @@ T readField<T>(Map<String, dynamic> json, String key) {
   if (value is T) return value;
   throw FormatException('"$key" is ${value.runtimeType}, expected $T');
 }
+
+/// Reads `json[key]` as a date or an instant. Same reason as [readField]:
+/// a bare DateTime.parse says "Invalid date format" and not which field.
+DateTime readDate(Map<String, dynamic> json, String key) {
+  final text = readField<String>(json, key);
+  final date = DateTime.tryParse(text);
+  if (date == null) throw FormatException('"$key" is not a date: $text');
+  return date;
+}

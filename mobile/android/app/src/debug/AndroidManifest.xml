@@ -4,4 +4,8 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Debug builds only: plain http to the API on the developer's machine
+         (env/local.json, 10.0.2.2:8080). A release build has no such line,
+         so Android itself refuses anything that is not https. -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>

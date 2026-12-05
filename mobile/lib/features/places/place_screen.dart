@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:productionflow/core/app/routes.dart';
 import 'package:productionflow/core/dates.dart';
+import 'package:productionflow/features/days/schedule_model.dart';
 import 'package:productionflow/features/days/shooting_day.dart';
+import 'package:productionflow/features/days/widgets/day_tile.dart';
 import 'package:productionflow/features/places/place.dart';
+import 'package:productionflow/features/places/place_usage.dart';
 import 'package:productionflow/features/projects/projects_model.dart';
 import 'package:productionflow/features/settings/settings_model.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// One place from the catalogue, and the two things to do with it: look at
-/// it on the map, and plan a shooting day there.
+/// One place from the catalogue: look at it on the map, plan a shooting day
+/// there, and see the days already planned there.
 class PlaceScreen extends StatelessWidget {
   const PlaceScreen({super.key, required this.place});
 
@@ -39,6 +42,32 @@ class PlaceScreen extends StatelessWidget {
     messenger.showSnackBar(
       SnackBar(content: Text('Planned for ${Dates.long(saved.shootDate)}')),
     );
+  }
+
+  // F5: both resources on one screen: this place, and the days of the
+  // chosen project that are planned at it.
+  List<Widget> _planned(BuildContext context) {
+    final schedule = context.watch<ScheduleModel>();
+    final project = schedule.project;
+    if (project == null) return const []; // not in a project: nothing to join
+    final usage = PlaceUsage(place, schedule.items);
+    return [
+      Text(
+        'Planned here in ${project.name}',
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
+      if (usage.days.isEmpty)
+        const ListTile(title: Text('No shooting days planned here yet.')),
+      for (final day in usage.days)
+        DayTile(
+          day: day,
+          deleting: false,
+          onTap: () =>
+              Navigator.pushNamed(context, Routes.day, arguments: day.id),
+          onDelete: null, // days are deleted from the schedule, not here
+        ),
+      const SizedBox(height: 16),
+    ];
   }
 
   @override
@@ -71,6 +100,7 @@ class PlaceScreen extends StatelessWidget {
               label: const Text('Plan a shooting day here'),
             ),
           const SizedBox(height: 24),
+          ..._planned(context),
           Text('© OpenStreetMap contributors', style: text.bodySmall),
         ],
       ),

@@ -45,6 +45,8 @@ client/
     features/         one folder per feature (shooting_day/, change_feed/, ...)
     core/             api client, models, theme, routing
     mock/             fixture data for offline development
+mobile/               the Mobile Development course app (provider + http, Android only);
+                      its own rules are in mobile/README.md and mobile/TEAM.md
 docs/
   api.md              the API contract — source of truth, update it first
   architecture.md     how it all fits: layers, schema, auth, impact flow, hosting

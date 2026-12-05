@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:productionflow/core/widgets/busy_button.dart';
 import 'package:productionflow/core/widgets/error_view.dart';
+import 'package:productionflow/core/widgets/form_error.dart';
 import 'package:productionflow/core/widgets/form_text_field.dart';
 import 'package:productionflow/features/projects/project.dart';
 import 'package:productionflow/features/projects/project_validators.dart';
@@ -69,14 +70,7 @@ class _NewProjectDialogState extends State<NewProjectDialog> {
               validator: ProjectValidators.name,
               onSubmitted: (_) => _create(),
             ),
-            if (error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Text(
-                  ErrorView.messageFor(error),
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ),
+            if (error != null) FormError(ErrorView.messageFor(error)),
           ],
         ),
       ),

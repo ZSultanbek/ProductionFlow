@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:productionflow/core/dates.dart';
 import 'package:productionflow/core/widgets/busy_button.dart';
 import 'package:productionflow/core/widgets/confirm_dialog.dart';
+import 'package:productionflow/core/widgets/form_error.dart';
 import 'package:productionflow/core/widgets/form_text_field.dart';
 import 'package:productionflow/features/days/day_draft.dart';
 import 'package:productionflow/features/days/day_error_message.dart';
@@ -162,16 +163,7 @@ class _DayFormScreenState extends State<DayFormScreen> {
                 validator: DayValidators.location,
               ),
               const SizedBox(height: 16),
-              if (error != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(
-                    dayErrorMessage(error),
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-                ),
+              if (error != null) FormError(dayErrorMessage(error)),
               BusyButton(busy: model.saving, label: 'Save', onPressed: _save),
             ],
           ),

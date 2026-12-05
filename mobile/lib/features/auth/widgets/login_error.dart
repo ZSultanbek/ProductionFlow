@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:productionflow/core/api/api_exception.dart';
 import 'package:productionflow/core/widgets/error_view.dart';
+import 'package:productionflow/core/widgets/form_error.dart';
 
 /// Why signing in failed, in the words of a login form.
 class LoginError extends StatelessWidget {
@@ -22,11 +23,5 @@ class LoginError extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
-    child: Text(
-      messageFor(error),
-      style: TextStyle(color: Theme.of(context).colorScheme.error),
-    ),
-  );
+  Widget build(BuildContext context) => FormError(messageFor(error));
 }

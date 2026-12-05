@@ -87,6 +87,15 @@ class ScheduleModel extends ChangeNotifier {
     return saved;
   }
 
+  /// A day was moved: the server's answer takes its place, in order.
+  void replace(ShootingDay moved) {
+    items = _sorted([
+      for (final d in items)
+        if (d.id == moved.id) moved else d,
+    ]);
+    notifyListeners();
+  }
+
   /// false with [deleteError] set when the server refused.
   Future<bool> delete(String dayId) async {
     deleting = {...deleting, dayId};

@@ -98,6 +98,15 @@ void main() {
     expect(model.items, hasLength(3));
   });
 
+  test('a moved day takes its new place in the order', () async {
+    await show(_deadAir);
+    final first = model.items.first; // 8 Dec
+
+    model.replace(first.copyWith(shootDate: DateTime(2026, 12, 20)));
+
+    expect(model.items.map((d) => d.id), ['d-2', 'd-3', 'd-1']);
+  });
+
   test('delete removes an empty day', () async {
     await show(_deadAir);
 

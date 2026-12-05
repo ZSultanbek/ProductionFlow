@@ -3,6 +3,29 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-05
+
+The full scope.
+
+### Added
+
+- Move a shooting day: change its date, call time or location from the call sheet. Before anything is saved,
+  the app shows which scenes move with the day and who it affects, each person once with every reason, and how
+  many of them will be notified. If the day changed meanwhile, the list is shown again as it is now.
+- A place shows the shooting days of the chosen project that are planned there; a tap opens the call sheet.
+- Profile photo from the camera, kept across restarts. The permission is asked when the button is pressed; a
+  refusal is explained, and "never ask again" offers the system settings.
+
+### Changed
+
+- The time picker opens on the time already in the field.
+- The fake shooting days are located at the fake places, so the offline demo shows the join.
+
+### Fixed
+
+- At the largest system font on a small phone the empty and error states were taller than the screen and
+  overflowed. They scroll now.
+
 ## [1.0.0] - 2026-12-05
 
 The first release: the milestone build. It runs end to end on fakes (`USE_FAKES=true`) and against the real API.
@@ -25,4 +48,5 @@ The first release: the milestone build. It runs end to end on fakes (`USE_FAKES=
 - Settings: dark mode, kept across restarts. About: version, build mode, environment and hosts.
 - Own application id `kz.productionflow.mobile`, launcher icon and splash; a signed, obfuscated arm64 release.
 
+[1.1.0]: https://github.com/ZSultanbek/ProductionFlow/releases/tag/v1.1.0
 [1.0.0]: https://github.com/ZSultanbek/ProductionFlow/releases/tag/v1.0.0

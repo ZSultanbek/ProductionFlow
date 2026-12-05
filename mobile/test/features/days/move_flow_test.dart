@@ -40,7 +40,7 @@ void main() {
     expect(find.byType(DayFormScreen), findsOneWidget);
     expect(find.text('Tue, 8 Dec 2026'), findsWidgets);
     expect(find.text('07:30'), findsOneWidget);
-    expect(find.text('Kok-Tobe, upper lot'), findsOneWidget);
+    expect(find.text('Kok-Tobe Park, Almaty, upper lot'), findsOneWidget);
     expect(find.text('Project'), findsNothing); // a day stays in its project
   });
 

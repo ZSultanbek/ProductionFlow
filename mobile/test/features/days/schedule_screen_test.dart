@@ -13,7 +13,7 @@ void main() {
 
     expect(find.text('Tue, 8 Dec 2026'), findsOneWidget);
     expect(
-      find.text('Call 07:30 · Kok-Tobe, upper lot · 2 scenes'),
+      find.text('Call 07:30 · Kok-Tobe Park, Almaty, upper lot · 2 scenes'),
       findsOneWidget,
     );
     expect(find.text('Call 06:45 · 0 scenes'), findsOneWidget);

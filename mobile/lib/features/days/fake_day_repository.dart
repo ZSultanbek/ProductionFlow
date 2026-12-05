@@ -68,8 +68,17 @@ class FakeDayRepository implements DayRepository {
   ];
 
   final List<ShootingDay> _days = [
-    _day('d-1', 'p-dead-air', 8, '07:30', 'Kok-Tobe, upper lot', scenes: 2),
-    _day('d-2', 'p-dead-air', 11, '09:00', 'Panfilov Park'),
+    // The locations start with the labels of the fake places, so the
+    // "planned here" join has something to show.
+    _day(
+      'd-1',
+      'p-dead-air',
+      8,
+      '07:30',
+      'Kok-Tobe Park, Almaty, upper lot',
+      scenes: 2,
+    ),
+    _day('d-2', 'p-dead-air', 11, '09:00', 'Panfilov Park, Almaty'),
     _day('d-3', 'p-dead-air', 15, '06:45', ''),
     _day('d-4', 'p-night-bus', 20, '21:00', 'Sayran bus station'),
   ];

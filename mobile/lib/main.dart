@@ -16,11 +16,17 @@ import 'package:productionflow/features/days/day_repository.dart';
 import 'package:productionflow/features/days/fake_day_repository.dart';
 import 'package:productionflow/features/days/http_day_repository.dart';
 import 'package:productionflow/features/days/schedule_model.dart';
+import 'package:productionflow/features/places/fake_place_repository.dart';
+import 'package:productionflow/features/places/http_place_repository.dart';
+import 'package:productionflow/features/places/place_cache.dart';
+import 'package:productionflow/features/places/place_repository.dart';
+import 'package:productionflow/features/places/places_model.dart';
 import 'package:productionflow/features/projects/fake_project_repository.dart';
 import 'package:productionflow/features/projects/http_project_repository.dart';
 import 'package:productionflow/features/projects/project_repository.dart';
 import 'package:productionflow/features/projects/projects_model.dart';
 import 'package:productionflow/features/settings/settings_model.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -33,8 +39,9 @@ Future<void> main() async {
   final signedIn = await store.readToken() != null;
 
   late final AuthModel authModel;
+  final client = http.Client();
   final api = ApiClient(
-    http.Client(),
+    client,
     host: Env.apiHost,
     store: store,
     // Plain http is for a local server, and never leaves a debug build.
@@ -52,6 +59,13 @@ Future<void> main() async {
   final DayRepository days = Env.useFakes
       ? FakeDayRepository()
       : HttpDayRepository(api);
+  // The public catalogue: another host, and no token is ever sent to it.
+  final PlaceRepository places = Env.useFakes
+      ? FakePlaceRepository()
+      : HttpPlaceRepository(
+          ApiClient(client, host: Env.placesHost),
+          PlaceCache(getApplicationDocumentsDirectory),
+        );
   authModel = AuthModel(auth, store, signedIn: signedIn);
   final projectsModel = ProjectsModel(projects);
   final scheduleModel = ScheduleModel(days);
@@ -77,6 +91,9 @@ Future<void> main() async {
         ChangeNotifierProvider.value(value: authModel),
         ChangeNotifierProvider.value(value: projectsModel),
         ChangeNotifierProvider.value(value: scheduleModel),
+        ChangeNotifierProvider(
+          create: (_) => PlacesModel(places)..search(PlacesModel.startQuery),
+        ),
         // The call sheet screen builds its own model from this.
         Provider<DayRepository>.value(value: days),
       ],

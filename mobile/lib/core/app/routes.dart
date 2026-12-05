@@ -5,4 +5,5 @@ abstract final class Routes {
   static const about = '/about';
   static const day = '/day';
   static const dayForm = '/day/new';
+  static const place = '/place';
 }

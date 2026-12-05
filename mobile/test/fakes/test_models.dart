@@ -3,6 +3,7 @@ import 'package:productionflow/core/app/app.dart';
 import 'package:productionflow/features/auth/auth_model.dart';
 import 'package:productionflow/features/days/day_repository.dart';
 import 'package:productionflow/features/days/schedule_model.dart';
+import 'package:productionflow/features/places/places_model.dart';
 import 'package:productionflow/features/projects/projects_model.dart';
 import 'package:productionflow/features/settings/settings_model.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,7 +18,9 @@ class TestModels {
     String? token,
     FakeProjectRepository? projectRepo,
     FakeDayRepository? dayRepo,
+    FakePlaceRepository? placeRepo,
   }) : secure = MemorySecureStore(token),
+       placeRepo = placeRepo ?? FakePlaceRepository(),
        dayRepo = dayRepo ?? FakeDayRepository(),
        projectRepo = projectRepo ?? FakeProjectRepository() {
     auth = AuthModel(FakeAuthRepository(), secure, signedIn: token != null);
@@ -32,6 +35,7 @@ class TestModels {
   final MemorySecureStore secure;
   final FakeProjectRepository projectRepo;
   final FakeDayRepository dayRepo;
+  final FakePlaceRepository placeRepo;
   final settings = SettingsModel(MemorySettingsStore());
   late final AuthModel auth;
   late final ProjectsModel projects;
@@ -43,6 +47,9 @@ class TestModels {
       ChangeNotifierProvider.value(value: auth),
       ChangeNotifierProvider.value(value: projects),
       ChangeNotifierProvider.value(value: schedule),
+      ChangeNotifierProvider(
+        create: (_) => PlacesModel(placeRepo)..search(PlacesModel.startQuery),
+      ),
       Provider<DayRepository>.value(value: dayRepo),
     ],
     child: child,
@@ -55,11 +62,13 @@ Future<TestModels> pumpSignedIn(
   WidgetTester tester, {
   FakeProjectRepository? projectRepo,
   FakeDayRepository? dayRepo,
+  FakePlaceRepository? placeRepo,
 }) async {
   final models = TestModels(
     token: 'kept',
     projectRepo: projectRepo,
     dayRepo: dayRepo,
+    placeRepo: placeRepo,
   );
   await tester.pumpWidget(models.wrap(const App()));
   await models.projects.load(); // main.dart starts this when a token is stored

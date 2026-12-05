@@ -11,6 +11,8 @@ import 'package:productionflow/features/days/day_form_screen.dart';
 import 'package:productionflow/features/days/day_repository.dart';
 import 'package:productionflow/features/days/day_screen.dart';
 import 'package:productionflow/features/days/shooting_day.dart';
+import 'package:productionflow/features/places/place.dart';
+import 'package:productionflow/features/places/place_screen.dart';
 import 'package:productionflow/features/projects/projects_model.dart';
 import 'package:productionflow/features/settings/settings_model.dart';
 import 'package:provider/provider.dart';
@@ -78,6 +80,11 @@ class _AppState extends State<App> {
         )..load(),
         child: const DayScreen(),
       ),
+    ),
+    Routes.place => MaterialPageRoute<void>(
+      settings: s,
+      // Always pushed with the Place that was tapped.
+      builder: (_) => PlaceScreen(place: s.arguments as Place),
     ),
     _ => MaterialPageRoute<void>(
       settings: s,

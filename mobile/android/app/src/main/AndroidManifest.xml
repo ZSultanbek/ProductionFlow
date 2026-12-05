@@ -2,6 +2,9 @@
     <!-- A release build has no network without this; the debug manifest only
          covers debug builds. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- The profile photo. Asked for at the tap on the camera button, not
+         at start-up. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
     <application
         android:label="ProductionFlow"
         android:name="${applicationName}"

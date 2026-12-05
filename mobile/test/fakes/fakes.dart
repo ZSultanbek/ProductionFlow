@@ -3,3 +3,4 @@
 export 'package:productionflow/features/auth/fake_auth_repository.dart';
 
 export 'memory_secure_store.dart';
+export 'memory_settings_store.dart';

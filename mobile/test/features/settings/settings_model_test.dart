@@ -25,4 +25,17 @@ void main() {
     expect(notified, 1);
     expect(restarted.dark, isTrue);
   });
+
+  test('the profile photo path survives a restart (R32)', () async {
+    final store = MemorySettingsStore();
+    final model = SettingsModel(store);
+    await model.load();
+    expect(model.photoPath, isNull);
+
+    await model.setPhotoPath('/documents/profile_1.jpg');
+    final restarted = SettingsModel(store);
+    await restarted.load();
+
+    expect(restarted.photoPath, '/documents/profile_1.jpg');
+  });
 }

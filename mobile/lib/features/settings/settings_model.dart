@@ -12,9 +12,22 @@ class SettingsModel extends ChangeNotifier {
   /// The project the app works in; null until one is chosen.
   String? projectId;
 
+  /// Absolute path of the profile photo in the documents directory; null
+  /// until one is taken.
+  // ponytail: the photo belongs to the phone, not the account (the API has
+  // no avatar). Key it by user id if two people ever share a phone.
+  String? photoPath;
+
   Future<void> load() async {
     dark = await _store.readBool('dark') ?? false;
     projectId = await _store.readString('project');
+    photoPath = await _store.readString('photo');
+  }
+
+  Future<void> setPhotoPath(String path) async {
+    photoPath = path;
+    notifyListeners();
+    await _store.writeString('photo', path);
   }
 
   Future<void> setProject(String? id) async {

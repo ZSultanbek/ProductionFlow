@@ -3,6 +3,7 @@ import 'package:productionflow/core/app/routes.dart';
 import 'package:productionflow/features/auth/auth_model.dart';
 import 'package:productionflow/features/auth/user.dart';
 import 'package:productionflow/features/settings/settings_model.dart';
+import 'package:productionflow/features/settings/widgets/profile_tile.dart';
 import 'package:provider/provider.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -18,11 +19,7 @@ class SettingsScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
         children: [
-          ListTile(
-            leading: const CircleAvatar(child: Icon(Icons.person)),
-            title: Text(user?.displayName ?? 'Signed in'),
-            subtitle: user == null ? null : Text(user.email),
-          ),
+          ProfileTile(user: user, photoPath: settings.photoPath),
           SwitchListTile(
             title: const Text('Dark mode'),
             value: settings.dark,

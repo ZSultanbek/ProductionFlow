@@ -12,6 +12,10 @@ import 'package:productionflow/features/auth/auth_model.dart';
 import 'package:productionflow/features/auth/auth_repository.dart';
 import 'package:productionflow/features/auth/fake_auth_repository.dart';
 import 'package:productionflow/features/auth/http_auth_repository.dart';
+import 'package:productionflow/features/projects/fake_project_repository.dart';
+import 'package:productionflow/features/projects/http_project_repository.dart';
+import 'package:productionflow/features/projects/project_repository.dart';
+import 'package:productionflow/features/projects/projects_model.dart';
 import 'package:productionflow/features/settings/settings_model.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -38,15 +42,24 @@ Future<void> main() async {
   final AuthRepository auth = Env.useFakes
       ? FakeAuthRepository()
       : HttpAuthRepository(api);
+  final ProjectRepository projects = Env.useFakes
+      ? FakeProjectRepository()
+      : HttpProjectRepository(api);
   authModel = AuthModel(auth, store, signedIn: signedIn);
-  // Also checks that the stored token is still good.
-  if (signedIn) unawaited(authModel.loadUser());
+  final projectsModel = ProjectsModel(projects);
+  if (signedIn) {
+    // Also checks that the stored token is still good.
+    unawaited(authModel.loadUser());
+    // After a sign-in the auth gate in App starts this load instead.
+    unawaited(projectsModel.load());
+  }
 
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: settings),
         ChangeNotifierProvider.value(value: authModel),
+        ChangeNotifierProvider.value(value: projectsModel),
       ],
       child: const App(),
     ),

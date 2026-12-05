@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:productionflow/core/app/home_screen.dart';
 import 'package:productionflow/core/app/routes.dart';
 import 'package:productionflow/features/about/about_screen.dart';
 import 'package:productionflow/features/auth/auth_model.dart';
 import 'package:productionflow/features/auth/login_screen.dart';
+import 'package:productionflow/features/projects/projects_model.dart';
 import 'package:productionflow/features/settings/settings_model.dart';
 import 'package:provider/provider.dart';
 
@@ -43,6 +46,10 @@ class _AppState extends State<App> {
   void _onAuthChanged() {
     if (_auth.signedIn == _signedIn) return;
     _signedIn = _auth.signedIn;
+    // Whoever signs in gets their own projects; nothing of the last account
+    // stays in memory for the next one.
+    final projects = context.read<ProjectsModel>();
+    _signedIn ? unawaited(projects.load()) : projects.clear();
     _navigator.currentState?.pushNamedAndRemoveUntil(
       _signedIn ? Routes.home : Routes.login,
       (_) => false,

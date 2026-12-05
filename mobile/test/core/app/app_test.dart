@@ -6,6 +6,7 @@ import 'package:productionflow/core/app/app.dart';
 import 'package:productionflow/core/app/home_screen.dart';
 import 'package:productionflow/features/auth/auth_model.dart';
 import 'package:productionflow/features/auth/login_screen.dart';
+import 'package:productionflow/features/projects/projects_model.dart';
 import 'package:productionflow/features/settings/settings_model.dart';
 import 'package:provider/provider.dart';
 
@@ -21,6 +22,9 @@ Future<AuthModel> _pump(WidgetTester tester, {required String? token}) async {
           create: (_) => SettingsModel(MemorySettingsStore()),
         ),
         ChangeNotifierProvider.value(value: auth),
+        ChangeNotifierProvider(
+          create: (_) => ProjectsModel(FakeProjectRepository()),
+        ),
       ],
       child: const App(),
     ),

@@ -108,6 +108,21 @@ func (f *fakeDays) CallSheetForUser(ctx context.Context, userID, dayID string) (
 	return domain.CallSheet{}, store.ErrNotFound
 }
 
+func (f *fakeDays) DeleteEmptyDay(_ context.Context, dayID string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if len(f.scenes[dayID]) > 0 || len(f.onSetAllDay[dayID]) > 0 {
+		return store.ErrDayNotEmpty
+	}
+	for i, d := range f.days {
+		if d.ID == dayID {
+			f.days = append(f.days[:i], f.days[i+1:]...)
+			break
+		}
+	}
+	return nil
+}
+
 func (f *fakeDays) TodayForUser(ctx context.Context, userID, date string) (string, []domain.AgendaDay, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -370,6 +385,75 @@ func TestTamperedCursorsAreRejectedNotExecuted(t *testing.T) {
 				t.Errorf("status %d body %s; want 422 with fields.cursor", rec.Code, rec.Body)
 			}
 		})
+	}
+}
+
+// --- deleting a day ---
+
+func TestDeleteEmptyDayAsProducer(t *testing.T) {
+	f := newCrew(t)
+	keep := f.addDay(t, "2026-10-04", "07:30", "Kok-Tobe")
+	gone := f.addDay(t, "2026-10-05", "08:00", "Studio 3")
+
+	rec := do(t, f.h, http.MethodDelete, "/api/days/"+gone.ID, f.producer.Token, nil)
+	if rec.Code != http.StatusNoContent || rec.Body.Len() != 0 {
+		t.Fatalf("status %d, body %q; want 204 with no body", rec.Code, rec.Body)
+	}
+
+	list := decode[listResponse[dayJSON]](t, do(t, f.h, http.MethodGet, f.daysPath(), f.producer.Token, nil))
+	if len(list.Data) != 1 || list.Data[0].ID != keep.ID {
+		t.Errorf("days after delete = %+v, want only %s", list.Data, keep.ID)
+	}
+	if rec := do(t, f.h, http.MethodGet, "/api/days/"+gone.ID, f.producer.Token, nil); rec.Code != http.StatusNotFound {
+		t.Errorf("deleted day: status %d, want 404", rec.Code)
+	}
+	// Deleting it again is a 404, not a second 204: the day is not there.
+	if rec := do(t, f.h, http.MethodDelete, "/api/days/"+gone.ID, f.producer.Token, nil); rec.Code != http.StatusNotFound {
+		t.Errorf("second delete: status %d, want 404", rec.Code)
+	}
+}
+
+// A day people are attached to cannot disappear without the preview: the
+// producer has to move the scenes and people off it first.
+func TestDeleteDayWithScenesOrPeopleIsRefused(t *testing.T) {
+	f := newCrew(t)
+	fake := f.deps.Days.(*fakeDays)
+
+	withScene := f.addDay(t, "2026-10-04", "07:30", "Kok-Tobe")
+	fake.scenes[withScene.ID] = []domain.CallSheetScene{{SceneRef: domain.SceneRef{ID: "s-12a", Number: "12A"}}}
+	withCrew := f.addDay(t, "2026-10-05", "08:00", "Studio 3")
+	fake.onSetAllDay[withCrew.ID] = []domain.ParticipantRef{{ID: "p-daniyar", DisplayName: "Daniyar", Role: domain.RoleCrew}}
+
+	for _, day := range []dayJSON{withScene, withCrew} {
+		rec := do(t, f.h, http.MethodDelete, "/api/days/"+day.ID, f.producer.Token, nil)
+		if rec.Code != http.StatusConflict || decode[apiError](t, rec).Error.Code != "day_not_empty" {
+			t.Errorf("day %s: status %d body %s; want 409 day_not_empty", day.ShootDate, rec.Code, rec.Body)
+		}
+	}
+	list := decode[listResponse[dayJSON]](t, do(t, f.h, http.MethodGet, f.daysPath(), f.producer.Token, nil))
+	if len(list.Data) != 2 {
+		t.Errorf("%d days left, want both still there", len(list.Data))
+	}
+}
+
+func TestDeleteDayIsProducerOnly(t *testing.T) {
+	f := newCrew(t)
+	day := f.addDay(t, "2026-10-04", "07:30", "Kok-Tobe")
+	path := "/api/days/" + day.ID
+
+	rec := do(t, f.h, http.MethodDelete, path, f.crew.Token, nil)
+	if rec.Code != http.StatusForbidden || decode[apiError](t, rec).Error.Code != "forbidden" {
+		t.Errorf("crew: status %d body %s; want 403 forbidden", rec.Code, rec.Body)
+	}
+	rec = do(t, f.h, http.MethodDelete, path, f.stranger.Token, nil)
+	if rec.Code != http.StatusNotFound || decode[apiError](t, rec).Error.Code != "day_not_found" {
+		t.Errorf("stranger: status %d body %s; want 404 day_not_found", rec.Code, rec.Body)
+	}
+	if rec := do(t, f.h, http.MethodDelete, path, "", nil); rec.Code != http.StatusUnauthorized {
+		t.Errorf("no token: status %d, want 401", rec.Code)
+	}
+	if rec := do(t, f.h, http.MethodGet, path, f.producer.Token, nil); rec.Code != http.StatusOK {
+		t.Errorf("the day is gone after three refused attempts: status %d", rec.Code)
 	}
 }
 

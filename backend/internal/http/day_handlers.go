@@ -17,6 +17,7 @@ type DayStore interface {
 	TodayForUser(ctx context.Context, userID, date string) (string, []domain.AgendaDay, error)
 	DayForUser(ctx context.Context, userID, dayID string) (domain.ShootingDay, domain.Membership, error)
 	SetDayParticipants(ctx context.Context, dayID string, participantIDs []string) ([]domain.ParticipantRef, error)
+	DeleteEmptyDay(ctx context.Context, dayID string) error
 }
 
 // --- wire shapes (docs/api.md, "Shared shapes" and "Shooting days") ---
@@ -202,5 +203,31 @@ func handleGetDay(deps Deps) http.HandlerFunc {
 			return
 		}
 		writeJSON(w, http.StatusOK, toCallSheetJSON(sheet))
+	}
+}
+
+// handleDeleteDay: DELETE /api/days/{day_id} — producer only, and only a day
+// with nothing attached.
+//
+// Deleting a day that has scenes or people would change their schedule without
+// the preview every other change goes through, so it is refused with 409: the
+// producer moves the scenes and people off first, and those moves are logged.
+func handleDeleteDay(deps Deps) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		day, _, ok := dayOf(w, r, deps, r.PathValue("day_id"), true)
+		if !ok {
+			return
+		}
+
+		err := deps.Days.DeleteEmptyDay(r.Context(), day.ID)
+		if errors.Is(err, store.ErrDayNotEmpty) {
+			writeError(w, http.StatusConflict, "day_not_empty", "move this day's scenes and people off it first")
+			return
+		}
+		if err != nil {
+			writeInternalError(w, deps.Logger, "delete day", err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 	}
 }

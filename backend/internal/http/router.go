@@ -77,6 +77,7 @@ func NewRouter(deps Deps) http.Handler {
 	mux.HandleFunc("GET /api/projects/{project_id}/days", requireAuth(deps, handleListDays(deps)))
 	mux.HandleFunc("POST /api/projects/{project_id}/days", requireAuth(deps, handleCreateDay(deps)))
 	mux.HandleFunc("GET /api/days/{day_id}", requireAuth(deps, handleGetDay(deps)))
+	mux.HandleFunc("DELETE /api/days/{day_id}", requireAuth(deps, handleDeleteDay(deps)))
 	mux.HandleFunc("GET /api/me/today", requireAuth(deps, handleToday(deps)))
 
 	mux.HandleFunc("GET /api/projects/{project_id}/participants", requireAuth(deps, handleListParticipants(deps)))

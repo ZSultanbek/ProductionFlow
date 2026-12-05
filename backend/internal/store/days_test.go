@@ -364,3 +364,36 @@ func TestTodayForUser(t *testing.T) {
 		}
 	})
 }
+
+func TestDeleteEmptyDay(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	madina := newUser(t, db, "madina")
+	m, err := db.CreateProject(ctx, madina, "Dead Air")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pid := m.Project.ID
+
+	empty := newDay(t, db, pid, "2026-10-04", "07:30", "Kok-Tobe")
+	withScene := newDay(t, db, pid, "2026-10-05", "08:00", "Studio 3")
+	newScene(t, db, pid, withScene.ID, "12A")
+	withCrew := newDay(t, db, pid, "2026-10-06", "09:00", "Studio 3")
+	putOnSetAllDay(t, db, withCrew.ID, m.ParticipantID)
+
+	if err := db.DeleteEmptyDay(ctx, empty.ID); err != nil {
+		t.Fatalf("empty day: %v", err)
+	}
+	if _, _, err := db.DayForUser(ctx, madina.ID, empty.ID); !errors.Is(err, ErrNotFound) {
+		t.Errorf("deleted day is still readable: %v", err)
+	}
+
+	for _, day := range []domain.ShootingDay{withScene, withCrew} {
+		if err := db.DeleteEmptyDay(ctx, day.ID); !errors.Is(err, ErrDayNotEmpty) {
+			t.Errorf("day %s: err = %v, want ErrDayNotEmpty", day.ShootDate, err)
+		}
+		if _, _, err := db.DayForUser(ctx, madina.ID, day.ID); err != nil {
+			t.Errorf("day %s was deleted despite the refusal: %v", day.ShootDate, err)
+		}
+	}
+}

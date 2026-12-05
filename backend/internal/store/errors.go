@@ -13,6 +13,8 @@ var (
 	ErrEmailTaken = errors.New("store: email already registered")
 	// ErrSceneNumberTaken: the project already has a scene with that number.
 	ErrSceneNumberTaken = errors.New("store: scene number already in project")
+	// ErrDayNotEmpty: the day still has scenes or people attached.
+	ErrDayNotEmpty = errors.New("store: shooting day still has scenes or people")
 )
 
 // Postgres error codes we act on. Full list:

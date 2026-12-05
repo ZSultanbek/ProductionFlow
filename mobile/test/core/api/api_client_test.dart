@@ -33,6 +33,21 @@ void main() {
       expect(sent?.url.scheme, 'https');
     });
 
+    test('names the app: Photon refuses the default Dart agent', () async {
+      http.BaseRequest? sent;
+      final api = ApiClient(
+        MockClient((request) async {
+          sent = request;
+          return http.Response('{}', 200);
+        }),
+        host: 'example.com',
+      );
+
+      await api.get('/x');
+
+      expect(sent?.headers['User-Agent'], 'ProductionFlow-mobile');
+    });
+
     test('sends no Authorization header without a store', () async {
       http.BaseRequest? sent;
       final api = ApiClient(

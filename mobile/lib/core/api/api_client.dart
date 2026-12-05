@@ -56,6 +56,9 @@ class ApiClient {
         ? Uri.http(host, path, query)
         : Uri.https(host, path, query);
     final request = http.Request(method, uri);
+    // Photon's public server answers 403 to the default "Dart/3.x (dart:io)"
+    // agent, so every request says which app is asking.
+    request.headers['User-Agent'] = 'ProductionFlow-mobile';
     // R9: the token is added here and nowhere else.
     final token = await store?.readToken();
     if (token != null) request.headers['Authorization'] = 'Bearer $token';

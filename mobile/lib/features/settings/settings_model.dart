@@ -9,8 +9,19 @@ class SettingsModel extends ChangeNotifier {
 
   bool dark = false;
 
+  /// The project the app works in; null until one is chosen.
+  String? projectId;
+
   Future<void> load() async {
     dark = await _store.readBool('dark') ?? false;
+    projectId = await _store.readString('project');
+  }
+
+  Future<void> setProject(String? id) async {
+    if (id == projectId) return;
+    projectId = id;
+    notifyListeners();
+    await _store.writeString('project', id);
   }
 
   Future<void> setDark(bool value) async {

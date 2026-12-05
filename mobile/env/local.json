@@ -1,0 +1,6 @@
+{
+  "ENV": "local",
+  "API_HOST": "10.0.2.2:8080",
+  "API_CLEARTEXT": true,
+  "PLACES_HOST": "photon.komoot.io"
+}

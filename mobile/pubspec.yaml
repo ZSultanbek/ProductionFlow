@@ -1,7 +1,7 @@
 name: productionflow
 description: "ProductionFlow: shoot schedule and locations for small film crews."
 publish_to: 'none'
-version: 0.1.0+1
+version: 1.0.0+1
 
 environment:
   sdk: ^3.13.5
@@ -21,7 +21,29 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  flutter_launcher_icons: ^0.14.4
   flutter_lints: ^6.0.0
+  flutter_native_splash: ^2.4.8
 
 flutter:
   uses-material-design: true
+
+# dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: assets/icon/icon.png
+  adaptive_icon_background: "#5D4037"
+  adaptive_icon_foreground: assets/icon/foreground.png
+
+# dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#FFF3E0"
+  color_dark: "#1B1210"
+  image: assets/icon/splash.png
+  ios: false
+  web: false
+  android_12:
+    color: "#FFF3E0"
+    color_dark: "#1B1210"
+    image: assets/icon/splash_android12.png

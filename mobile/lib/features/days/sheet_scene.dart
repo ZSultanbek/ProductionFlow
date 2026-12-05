@@ -15,7 +15,9 @@ class SheetScene {
     number: readField<String>(json, 'number'),
     description: readField<String>(json, 'description'),
     participants: [
-      for (final p in readField<List<dynamic>>(json, 'participants'))
+      // Missing in a move preview, where a scene is only named: then empty.
+      for (final p
+          in readField<List<dynamic>?>(json, 'participants') ?? const [])
         PersonRef.fromJson(p as Map<String, dynamic>),
     ],
   );

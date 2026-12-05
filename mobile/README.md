@@ -39,7 +39,7 @@ flutter build apk --release --split-per-abi --target-platform android-arm64 \
 
 The APK is `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`. Copy it and `build/symbols/` to
 `releases/<version>/` (gitignored): the symbols are the only way to read a stack trace from that build.
-With `--split-per-abi` Flutter adds 2000 to the build number of an arm64 APK, so About shows `1.1.0 (2002)`.
+With `--split-per-abi` Flutter adds 2000 to the build number of an arm64 APK, so About shows `1.1.1 (2003)`.
 Signing is described in [docs/signing.md](docs/signing.md).
 
 ## Architecture (five lines)
@@ -48,7 +48,7 @@ Signing is described in [docs/signing.md](docs/signing.md).
 - `lib/core/api/`: `ApiClient` (`Uri.https`, 10 s timeout, Bearer token from `SecureStore`), the sealed `ApiException`, `parseOrThrow`
 - `lib/main.dart` is the only composition root: it alone names an `Http…` class, and `USE_FAKES=true` swaps in every `Fake…`
 - storage: `flutter_secure_storage` (the token), `shared_preferences` (theme, chosen project, photo path), JSON files in the documents directory (the places cache)
-- `flutter test`: **174 tests** in about 9 s, offline; `tool/check_layers.sh` prints nothing when the layers hold
+- `flutter test`: **175 tests** in about 9 s, offline; `tool/check_layers.sh` prints nothing when the layers hold
 
 ## Data
 
@@ -80,16 +80,16 @@ Also: [CHANGELOG.md](CHANGELOG.md) · [docs/packages.md](docs/packages.md) · [d
 ```
 dart format .            # no changes
 flutter analyze          # No issues found!
-flutter test             # 174 tests
+flutter test             # 175 tests
 tool/check_layers.sh     # no output
 ```
 
 No `print()`, no `!` without a comment, no `build()` over 60 lines, no `catch (e) {}`.
 
-## Pre-release checklist (1.1.0)
+## Pre-release checklist (1.1.1)
 
 - [x] applicationId `kz.productionflow.mobile`: `android/app/build.gradle.kts`
-- [x] versionCode / versionName come from `flutter.*`; `pubspec.yaml` went from `1.0.0+1` to `1.1.0+2`
+- [x] versionCode / versionName come from `flutter.*`; `pubspec.yaml` went `1.0.0+1` → `1.1.0+2` → `1.1.1+3`
 - [x] `*.jks`, `*.keystore` and `android/key.properties` are gitignored and were never committed:
       `git log --all --diff-filter=A --name-only | grep -E "jks|keystore|key.properties"` prints nothing
 - [x] The release is signed with our upload key: the certificate is in [docs/signing.md](docs/signing.md)
@@ -100,16 +100,15 @@ No `print()`, no `!` without a comment, no `build()` over 60 lines, no `catch (e
 - [x] Own adaptive icon and splash (Android 12 included): `assets/icon/`
 - [x] The name is "ProductionFlow"; the manifest asks for `INTERNET` and `CAMERA` only (Android only, so no iOS
       usage strings)
-- [x] Built with `--obfuscate --split-debug-info`; the APK and its symbols are archived in `releases/1.1.0+2/`
+- [x] Built with `--obfuscate --split-debug-info`; the APK and its symbols are archived in `releases/1.1.1+3/`
       (outside git)
-- [x] `flutter analyze` 0, `dart format .` clean, 174 tests green, the layer script silent
+- [x] `flutter analyze` 0, `dart format .` clean, 175 tests green, the layer script silent
 - [ ] Installed from the APK on a real phone over mobile data (so far: an emulator, see below)
-- [ ] GitHub Releases `v1.0.0` and `v1.1.0` published with the arm64 APK (prepared as drafts)
+- [x] GitHub Releases `v1.0.0` and `v1.1.0` published with the arm64 APK (built with `USE_FAKES=true`: the API
+      was not deployed then)
 - [ ] Postman screenshots of both APIs in `docs/`
 
 Not done yet, and why:
 
-- `docs/screenshot_about_release.png` is from the release APK built with `USE_FAKES=true` on an **emulator**. It
-  has to be replaced with one from a real phone.
-- `env/prod.json` points at `productionflow-api.onrender.com`, where the API is **not deployed yet**. Until it is,
-  the production build cannot sign in; the release built with `USE_FAKES=true` is the one that can be shown.
+- `docs/screenshot_about_release.png` is from the production release APK on an **emulator**. It has to be replaced
+  with one from a real phone.

@@ -3,6 +3,18 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] - 2026-12-05
+
+### Fixed
+
+- Place search without fakes: Photon's public server answers 403 to Dart's default user agent, so the search
+  showed "Request rejected (403)". The app now names itself in every request.
+
+### Changed
+
+- The production build talks to the deployed API at `https://129-101-113-242.sslip.io`. Until now
+  `env/prod.json` named a host where nothing was deployed, so only the build with `USE_FAKES=true` could sign in.
+
 ## [1.1.0] - 2026-12-05
 
 The full scope.
@@ -48,5 +60,6 @@ The first release: the milestone build. It runs end to end on fakes (`USE_FAKES=
 - Settings: dark mode, kept across restarts. About: version, build mode, environment and hosts.
 - Own application id `kz.productionflow.mobile`, launcher icon and splash; a signed, obfuscated arm64 release.
 
+[1.1.1]: https://github.com/ZSultanbek/ProductionFlow/releases/tag/v1.1.1
 [1.1.0]: https://github.com/ZSultanbek/ProductionFlow/releases/tag/v1.1.0
 [1.0.0]: https://github.com/ZSultanbek/ProductionFlow/releases/tag/v1.0.0

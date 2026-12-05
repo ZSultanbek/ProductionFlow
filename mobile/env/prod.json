@@ -1,5 +1,5 @@
 {
   "ENV": "prod",
-  "API_HOST": "productionflow-api.onrender.com",
+  "API_HOST": "129-101-113-242.sslip.io",
   "PLACES_HOST": "photon.komoot.io"
 }

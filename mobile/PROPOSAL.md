@@ -76,8 +76,8 @@ The full table with reviewers is in [TEAM.md](TEAM.md).
 
 ## Risks
 
-1. **The Go API is not reachable from a phone on mobile data** (it is not deployed yet). Then: deploy it to the
-   free host planned in `docs/architecture.md` §6; until then the demo runs on the release built with
+1. **The Go API is not reachable from a phone on mobile data.** It is deployed since 1.1.1 (the host is in
+   `TEAM.md`, "Backends"); if that host is down on the day, the demo runs on the release built with
    `USE_FAKES=true`, which covers every screen.
 2. **Photon throttles or changes its answer.** Then: the debounce keeps us at one request per pause, a bad
    answer becomes a `BadResponseException` with the field in the log, and the last answer to each search is

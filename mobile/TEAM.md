@@ -33,7 +33,7 @@ The tests of an area belong to its owner (`mobile/test/` mirrors `mobile/lib/`).
 | Resource | Base URL | Notes |
 |---|---|---|
 | collection: shooting days, projects, accounts | local: `http://10.0.2.2:8080` (the emulator's name for this machine; `docker compose up` in the repository root) | our own Go API; contract in `docs/api.md` |
-| | production: `https://productionflow-api.onrender.com` | **not deployed yet**; `mobile/env/prod.json` points here |
+| | production: `https://129-101-113-242.sslip.io` | deployed on 5 Dec 2026: the same API and Postgres 16 with Docker Compose on a VM, HTTPS from Caddy (Let's Encrypt); the API and the database publish no port of their own; `mobile/env/prod.json` points here. `GET /api/health` shows the commit it runs |
 | catalogue: places | `https://photon.komoot.io/api/` | public, no key; OpenStreetMap data, © OpenStreetMap contributors |
 
 Postman screenshots of both APIs go to `mobile/docs/` (`postman_days.png`, `postman_places.png`).
@@ -54,6 +54,7 @@ Postman screenshots of both APIs go to `mobile/docs/` (`postman_days.png`, `post
 
 | Date | Magzum | Zhanibek | Note |
 |---|---|---|---|
+| 2026-12-05 | 52 | 27 | `main` at 1.1.0, after the mobile branches were merged: Zhanibek is at 34 %, **under the line**, until his commits in the areas above land |
 | 2026-12-05 | 0 | 27 | `main` before the mobile branches are merged. Zhanibek commits under two names (`ZSultanbek` 14, `Zhanibek Sultanbek` 13); a `.mailmap` would make them one line |
 
 ## Decisions

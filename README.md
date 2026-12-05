@@ -140,6 +140,12 @@ The reasoning behind these, the data model and the hosting plan are in
 | [`CLAUDE.md`](CLAUDE.md) | Domain model, conventions and the scope boundary |
 | [`docker-compose.yml`](docker-compose.yml) | The whole stack in one file |
 
+## Mobile Development final project
+
+`mobile/` is a second, independent Flutter app built for the Mobile Development course on top of the same API:
+`provider` + `package:http`, no backend SDKs. It has its own [README](mobile/README.md),
+[PROPOSAL](mobile/PROPOSAL.md) and [TEAM](mobile/TEAM.md) files. `client/` is not touched by it.
+
 ## Tests
 
 ```sh

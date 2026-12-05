@@ -10,6 +10,7 @@ import 'package:productionflow/core/storage/flutter_secure_store.dart';
 import 'package:productionflow/features/auth/auth_model.dart';
 import 'package:productionflow/features/auth/auth_repository.dart';
 import 'package:productionflow/features/auth/fake_auth_repository.dart';
+import 'package:productionflow/features/auth/http_auth_repository.dart';
 import 'package:provider/provider.dart';
 
 /// R19: the composition root. The only file that names an Http… class.

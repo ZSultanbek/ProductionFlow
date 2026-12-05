@@ -63,7 +63,7 @@ class _AppState extends State<App> {
     darkTheme: ThemeData(colorSchemeSeed: _seed, brightness: Brightness.dark),
     // R28: the first screen depends on the stored token.
     initialRoute: _signedIn ? Routes.home : Routes.login,
-    // Exactly one initial route: '/login' must not also push '/' under it.
+    // Exactly one initial route: the login must not get home pushed under it.
     onGenerateInitialRoutes: (name) => [_route(RouteSettings(name: name))],
     onGenerateRoute: _route,
   );

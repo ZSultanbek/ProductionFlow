@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:productionflow/core/api/api_client.dart';
 import 'package:productionflow/core/api/api_exception.dart';
-import 'package:productionflow/features/auth/auth_repository.dart';
+import 'package:productionflow/features/auth/http_auth_repository.dart';
 
 const _session =
     '{"token":"t0ken","expires_at":"2026-11-09T09:00:00Z","user":'

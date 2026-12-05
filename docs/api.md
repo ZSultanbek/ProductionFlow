@@ -71,6 +71,7 @@ The reasoning behind the shapes below is in [`architecture.md`](architecture.md)
 | `email_taken` | 409 | Register with an email that already has an account |
 | `participant_email_taken` | 409 | Adding a participant whose email is already in the project, or joining when your email belongs to someone else there |
 | `scene_number_taken` | 409 | Scene number already used in this project |
+| `day_not_empty` | 409 | Deleting a shooting day that still has scenes or people on set |
 | `preview_stale` | 409 | Apply after the day or its affected people changed — preview again |
 | `preview_expired` | 409 | Apply with a token older than 10 minutes — preview again |
 | `not_implemented` | 501 | Contracted here, not built yet |
@@ -115,6 +116,7 @@ Updated in the same PR that implements an endpoint.
 | `GET /api/projects/{project_id}/days` | US-04 | implemented |
 | `POST /api/projects/{project_id}/days` | US-04 | implemented |
 | `GET /api/days/{day_id}` | US-05 | implemented |
+| `DELETE /api/days/{day_id}` | — | implemented |
 | `PUT /api/days/{day_id}/participants` | US-06 | implemented |
 | `GET /api/projects/{project_id}/scenes` | US-06 | implemented |
 | `POST /api/projects/{project_id}/scenes` | US-06 | implemented |
@@ -469,6 +471,23 @@ case; scenes by `number` as plain text.
 
 Errors: `404 day_not_found`.
 
+### DELETE /api/days/{day_id}
+
+*Producer only.* Removes a day that has **nothing attached**: no scenes on it
+and nobody on set for the whole day. `204`, no body.
+
+A day with scenes or people answers `409 day_not_empty` and is left alone.
+Deleting it would change those people's schedule without the preview that every
+other change to a day goes through — move the scenes off (`PATCH
+/api/scenes/{scene_id}`) and clear the day's people (`PUT
+/api/days/{day_id}/participants` with `[]`) first.
+
+The day's past **ChangeEvent**s stay in the feed; their `entity_label` becomes
+`""` because there is no current date to show.
+
+Errors: `409 day_not_empty`, `403 forbidden`, `404 day_not_found` (also on a
+second delete of the same day).
+
 ### PUT /api/days/{day_id}/participants
 
 *Producer only.* Replaces the set of people on set for the whole day (not tied to
@@ -781,6 +800,12 @@ Android channel id `schedule_changes`. Pushes are off unless the server has
 ---
 
 ## Changes to this contract
+
+### 5 December 2026 — deleting an empty shooting day
+
+Additive only. New: `DELETE /api/days/{day_id}` and the `409 day_not_empty`
+error. Needed by the mobile app, whose schedule screen has create, move and
+delete.
 
 ### 2 December 2026 — US-08 and US-09 implemented
 

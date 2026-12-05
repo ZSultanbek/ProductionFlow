@@ -2,6 +2,7 @@ import 'package:productionflow/core/api/json_field.dart';
 import 'package:productionflow/core/dates.dart';
 import 'package:productionflow/features/days/person_ref.dart';
 import 'package:productionflow/features/days/sheet_scene.dart';
+import 'package:productionflow/features/days/shooting_day.dart';
 
 /// One shooting day in full: when, where, which scenes and who is needed.
 class CallSheet {
@@ -55,6 +56,17 @@ class CallSheet {
   final List<SheetScene> scenes;
 
   bool get canEdit => myRole == 'producer';
+
+  /// The same day as the schedule lists it: what the move form starts from.
+  ShootingDay get day => ShootingDay(
+    id: id,
+    projectId: projectId,
+    shootDate: shootDate,
+    callTime: callTime,
+    location: location,
+    sceneCount: scenes.length,
+    updatedAt: updatedAt,
+  );
 
   /// R16: how many different people this day needs. Someone in two scenes,
   /// or in a scene and on set all day, is still one person.

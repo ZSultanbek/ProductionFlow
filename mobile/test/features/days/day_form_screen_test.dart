@@ -61,7 +61,7 @@ void main() {
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('Discard this day?'), findsOneWidget);
+    expect(find.text('Discard your changes?'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(find.byType(DayFormScreen), findsOneWidget);
@@ -80,6 +80,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(DayFormScreen), findsNothing);
-    expect(find.text('Discard this day?'), findsNothing);
+    expect(find.text('Discard your changes?'), findsNothing);
   });
 }

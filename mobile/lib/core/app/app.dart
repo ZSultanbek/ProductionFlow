@@ -7,9 +7,12 @@ import 'package:productionflow/features/about/about_screen.dart';
 import 'package:productionflow/features/auth/auth_model.dart';
 import 'package:productionflow/features/auth/login_screen.dart';
 import 'package:productionflow/features/days/day_detail_model.dart';
+import 'package:productionflow/features/days/day_draft.dart';
 import 'package:productionflow/features/days/day_form_screen.dart';
 import 'package:productionflow/features/days/day_repository.dart';
 import 'package:productionflow/features/days/day_screen.dart';
+import 'package:productionflow/features/days/move_model.dart';
+import 'package:productionflow/features/days/move_preview_screen.dart';
 import 'package:productionflow/features/days/shooting_day.dart';
 import 'package:productionflow/features/places/place.dart';
 import 'package:productionflow/features/places/place_screen.dart';
@@ -67,8 +70,23 @@ class _AppState extends State<App> {
     // Typed, so pushNamed<ShootingDay> gets the saved day back.
     Routes.dayForm => MaterialPageRoute<ShootingDay>(
       settings: s,
-      // The argument is the location to start with, when there is one.
-      builder: (_) => DayFormScreen(location: s.arguments as String? ?? ''),
+      builder: (_) => switch (s.arguments) {
+        final ShootingDay day => DayFormScreen(day: day), // move this day
+        final String location => DayFormScreen(location: location),
+        _ => const DayFormScreen(),
+      },
+    ),
+    Routes.dayMove => MaterialPageRoute<ShootingDay>(
+      settings: s,
+      builder: (context) {
+        // Always pushed with the day and where it should go.
+        final (day, to) = s.arguments as (ShootingDay, DayDraft);
+        return ChangeNotifierProvider(
+          create: (_) =>
+              MoveModel(context.read<DayRepository>(), day, to)..load(),
+          child: const MovePreviewScreen(),
+        );
+      },
     ),
     Routes.day => MaterialPageRoute<void>(
       settings: s,

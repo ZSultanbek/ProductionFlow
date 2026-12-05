@@ -62,6 +62,24 @@ void main() {
     expect(repo.logins, 1);
   });
 
+  testWidgets('switching to Create an account keeps each error under its '
+      'own field', (tester) async {
+    await _pump(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    await tester.pump();
+
+    await tester.tap(find.text('Create an account'));
+    await tester.pump();
+
+    Finder errorIn(String field, String message) =>
+        find.descendant(of: _field(field), matching: find.text(message));
+    // Without keys the errors slide one field up: the email's lands under
+    // the new name field, the password's under the email.
+    expect(errorIn('Email', 'Enter your email'), findsOneWidget);
+    expect(errorIn('Password', 'Enter your password'), findsOneWidget);
+    expect(errorIn('Your name', 'Enter your email'), findsNothing);
+  });
+
   testWidgets('creating an account asks for a name and 8 characters', (
     tester,
   ) async {

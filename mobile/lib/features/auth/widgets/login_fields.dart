@@ -22,19 +22,25 @@ class LoginFields extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     children: [
+      // The keys keep each field's state (its error, whether it was touched)
+      // with that field when the name appears above: without them Flutter
+      // matches by position and the email would show the password's error.
       if (register)
         FormTextField(
+          key: const ValueKey('name'),
           controller: name,
           label: 'Your name',
           validator: AuthValidators.name,
         ),
       FormTextField(
+        key: const ValueKey('email'),
         controller: email,
         label: 'Email',
         keyboardType: TextInputType.emailAddress,
         validator: AuthValidators.email,
       ),
       FormTextField(
+        key: const ValueKey('password'),
         controller: password,
         label: 'Password',
         obscure: true,

@@ -5,7 +5,20 @@ import 'package:productionflow/core/widgets/form_text_field.dart';
 import 'package:productionflow/features/projects/project.dart';
 import 'package:productionflow/features/projects/project_validators.dart';
 import 'package:productionflow/features/projects/projects_model.dart';
+import 'package:productionflow/features/settings/settings_model.dart';
 import 'package:provider/provider.dart';
+
+/// Asks for a name, creates the project and makes it the one the app works
+/// in. Used by the Projects tab and by the first-launch empty schedule.
+Future<void> createProject(BuildContext context) async {
+  final settings = context.read<SettingsModel>();
+  final created = await showDialog<Project>(
+    context: context,
+    builder: (_) => const NewProjectDialog(),
+  );
+  if (created == null) return; // cancelled
+  await settings.setProject(created.id);
+}
 
 /// Asks for a name and creates the project. Pops with the created [Project];
 /// Cancel pops with null.

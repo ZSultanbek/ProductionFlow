@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:productionflow/core/widgets/empty_view.dart';
 import 'package:productionflow/core/widgets/error_view.dart';
 import 'package:productionflow/core/widgets/loading_view.dart';
-import 'package:productionflow/features/projects/project.dart';
 import 'package:productionflow/features/projects/projects_model.dart';
 import 'package:productionflow/features/projects/widgets/new_project_dialog.dart';
 import 'package:productionflow/features/projects/widgets/project_tile.dart';
@@ -15,17 +14,6 @@ import 'package:provider/provider.dart';
 /// My projects. Tapping one makes it the project the app works in.
 class ProjectsScreen extends StatelessWidget {
   const ProjectsScreen({super.key});
-
-  Future<void> _newProject(BuildContext context) async {
-    final settings = context.read<SettingsModel>();
-    final created = await showDialog<Project>(
-      context: context,
-      builder: (_) => const NewProjectDialog(),
-    );
-    if (created == null) return; // cancelled
-    // A new project is the one you want to work in next.
-    await settings.setProject(created.id);
-  }
 
   Future<void> _copyInvite(BuildContext context, String link) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -44,7 +32,10 @@ class ProjectsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Projects')),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _newProject(context),
+        // Every tab stays mounted (IndexedStack), so two FABs would share the
+        // default Hero tag and throw on the next push.
+        heroTag: null,
+        onPressed: () => createProject(context),
         icon: const Icon(Icons.add),
         label: const Text('New project'),
       ),
@@ -57,7 +48,7 @@ class ProjectsScreen extends StatelessWidget {
           ? EmptyView(
               message: 'You are not in a project yet.',
               actionLabel: 'Create your first project',
-              onAction: () => _newProject(context),
+              onAction: () => createProject(context),
             )
           : RefreshIndicator(
               onRefresh: model.load,

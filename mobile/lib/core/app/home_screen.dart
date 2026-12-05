@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:productionflow/features/days/schedule_screen.dart';
 import 'package:productionflow/features/projects/projects_screen.dart';
 import 'package:productionflow/features/settings/settings_screen.dart';
 
@@ -18,12 +19,16 @@ class _HomeScreenState extends State<HomeScreen> {
     // IndexedStack keeps each tab's scroll position while you are on another.
     body: IndexedStack(
       index: _tab,
-      children: const [ProjectsScreen(), SettingsScreen()],
+      children: const [ScheduleScreen(), ProjectsScreen(), SettingsScreen()],
     ),
     bottomNavigationBar: NavigationBar(
       selectedIndex: _tab,
       onDestinationSelected: (i) => setState(() => _tab = i),
       destinations: const [
+        NavigationDestination(
+          icon: Icon(Icons.event_note_outlined),
+          label: 'Schedule',
+        ),
         NavigationDestination(
           icon: Icon(Icons.movie_outlined),
           label: 'Projects',

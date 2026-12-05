@@ -6,6 +6,11 @@ import 'package:productionflow/core/app/routes.dart';
 import 'package:productionflow/features/about/about_screen.dart';
 import 'package:productionflow/features/auth/auth_model.dart';
 import 'package:productionflow/features/auth/login_screen.dart';
+import 'package:productionflow/features/days/day_detail_model.dart';
+import 'package:productionflow/features/days/day_form_screen.dart';
+import 'package:productionflow/features/days/day_repository.dart';
+import 'package:productionflow/features/days/day_screen.dart';
+import 'package:productionflow/features/days/shooting_day.dart';
 import 'package:productionflow/features/projects/projects_model.dart';
 import 'package:productionflow/features/settings/settings_model.dart';
 import 'package:provider/provider.dart';
@@ -56,14 +61,33 @@ class _AppState extends State<App> {
     );
   }
 
-  static Route<Object?> _route(RouteSettings s) => MaterialPageRoute<void>(
-    settings: s,
-    builder: (_) => switch (s.name) {
-      Routes.login => const LoginScreen(),
-      Routes.about => const AboutScreen(),
-      _ => const HomeScreen(),
-    },
-  );
+  static Route<Object?> _route(RouteSettings s) => switch (s.name) {
+    // Typed, so pushNamed<ShootingDay> gets the saved day back.
+    Routes.dayForm => MaterialPageRoute<ShootingDay>(
+      settings: s,
+      // The argument is the location to start with, when there is one.
+      builder: (_) => DayFormScreen(location: s.arguments as String? ?? ''),
+    ),
+    Routes.day => MaterialPageRoute<void>(
+      settings: s,
+      // The call sheet's model lives exactly as long as its screen.
+      builder: (context) => ChangeNotifierProvider(
+        create: (_) => DayDetailModel(
+          context.read<DayRepository>(),
+          s.arguments as String, // always pushed with the day's id
+        )..load(),
+        child: const DayScreen(),
+      ),
+    ),
+    _ => MaterialPageRoute<void>(
+      settings: s,
+      builder: (_) => switch (s.name) {
+        Routes.login => const LoginScreen(),
+        Routes.about => const AboutScreen(),
+        _ => const HomeScreen(),
+      },
+    ),
+  };
 
   @override
   Widget build(BuildContext context) {

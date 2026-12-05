@@ -12,6 +12,10 @@ import 'package:productionflow/features/auth/auth_model.dart';
 import 'package:productionflow/features/auth/auth_repository.dart';
 import 'package:productionflow/features/auth/fake_auth_repository.dart';
 import 'package:productionflow/features/auth/http_auth_repository.dart';
+import 'package:productionflow/features/days/day_repository.dart';
+import 'package:productionflow/features/days/fake_day_repository.dart';
+import 'package:productionflow/features/days/http_day_repository.dart';
+import 'package:productionflow/features/days/schedule_model.dart';
 import 'package:productionflow/features/projects/fake_project_repository.dart';
 import 'package:productionflow/features/projects/http_project_repository.dart';
 import 'package:productionflow/features/projects/project_repository.dart';
@@ -45,8 +49,20 @@ Future<void> main() async {
   final ProjectRepository projects = Env.useFakes
       ? FakeProjectRepository()
       : HttpProjectRepository(api);
+  final DayRepository days = Env.useFakes
+      ? FakeDayRepository()
+      : HttpDayRepository(api);
   authModel = AuthModel(auth, store, signedIn: signedIn);
   final projectsModel = ProjectsModel(projects);
+  final scheduleModel = ScheduleModel(days);
+
+  // The schedule follows the chosen project: the remembered one when it is
+  // still mine, otherwise the newest. Both models can change that answer.
+  void showChosenProject() =>
+      scheduleModel.show(projectsModel.pick(settings.projectId));
+  projectsModel.addListener(showChosenProject);
+  settings.addListener(showChosenProject);
+
   if (signedIn) {
     // Also checks that the stored token is still good.
     unawaited(authModel.loadUser());
@@ -60,6 +76,9 @@ Future<void> main() async {
         ChangeNotifierProvider.value(value: settings),
         ChangeNotifierProvider.value(value: authModel),
         ChangeNotifierProvider.value(value: projectsModel),
+        ChangeNotifierProvider.value(value: scheduleModel),
+        // The call sheet screen builds its own model from this.
+        Provider<DayRepository>.value(value: days),
       ],
       child: const App(),
     ),

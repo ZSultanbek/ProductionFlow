@@ -4,32 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:productionflow/core/app/app.dart';
 import 'package:productionflow/core/app/home_screen.dart';
-import 'package:productionflow/features/auth/auth_model.dart';
 import 'package:productionflow/features/auth/login_screen.dart';
-import 'package:productionflow/features/projects/projects_model.dart';
-import 'package:productionflow/features/settings/settings_model.dart';
-import 'package:provider/provider.dart';
 
-import '../../fakes/fakes.dart';
+import '../../fakes/test_models.dart';
 
-Future<AuthModel> _pump(WidgetTester tester, {required String? token}) async {
-  final store = MemorySecureStore(token);
-  final auth = AuthModel(FakeAuthRepository(), store, signedIn: token != null);
-  await tester.pumpWidget(
-    MultiProvider(
-      providers: [
-        ChangeNotifierProvider(
-          create: (_) => SettingsModel(MemorySettingsStore()),
-        ),
-        ChangeNotifierProvider.value(value: auth),
-        ChangeNotifierProvider(
-          create: (_) => ProjectsModel(FakeProjectRepository()),
-        ),
-      ],
-      child: const App(),
-    ),
-  );
-  return auth;
+Future<TestModels> _pump(WidgetTester tester, {required String? token}) async {
+  final models = TestModels(token: token);
+  await tester.pumpWidget(models.wrap(const App()));
+  return models;
 }
 
 void main() {
@@ -48,28 +30,33 @@ void main() {
       expect(find.byType(LoginScreen), findsNothing);
     });
 
-    testWidgets('signing in opens the app and leaves no login behind', (
-      tester,
-    ) async {
-      final auth = await _pump(tester, token: null);
+    testWidgets('signing in opens the app on that account\'s schedule and '
+        'leaves no login behind', (tester) async {
+      final models = await _pump(tester, token: null);
 
-      unawaited(auth.login('madina@example.kz', 'correct horse'));
+      unawaited(models.auth.login('madina@example.kz', 'correct horse'));
       await tester.pumpAndSettle();
 
       expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.text('Dead Air'), findsWidgets);
+      expect(find.text('Tue, 8 Dec 2026'), findsOneWidget);
       final navigator = tester.state<NavigatorState>(find.byType(Navigator));
       expect(navigator.canPop(), isFalse);
     });
 
-    testWidgets('a 401 (or Sign out) returns to login, and Back cannot undo '
-        'it', (tester) async {
-      final auth = await _pump(tester, token: 'expired');
+    testWidgets('a 401 (or Sign out) returns to login, forgets the account, '
+        'and Back cannot undo it', (tester) async {
+      final models = await pumpSignedIn(tester);
+      expect(models.schedule.items, isNotEmpty);
 
       // What ApiClient.onUnauthorized calls when the server rejects the token.
-      unawaited(auth.signOut());
+      unawaited(models.auth.signOut());
       await tester.pumpAndSettle();
 
       expect(find.byType(LoginScreen), findsOneWidget);
+      expect(models.secure.token, isNull);
+      expect(models.projects.items, isEmpty);
+      expect(models.schedule.items, isEmpty);
       final navigator = tester.state<NavigatorState>(find.byType(Navigator));
       expect(navigator.canPop(), isFalse);
     });

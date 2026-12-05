@@ -1,12 +1,45 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
-// The composition root. It grows with every feature; for now it only proves
-// the project builds.
-void main() {
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:productionflow/core/api/api_client.dart';
+import 'package:productionflow/core/app/app.dart';
+import 'package:productionflow/core/env.dart';
+import 'package:productionflow/core/storage/flutter_secure_store.dart';
+import 'package:productionflow/features/auth/auth_model.dart';
+import 'package:productionflow/features/auth/auth_repository.dart';
+import 'package:productionflow/features/auth/fake_auth_repository.dart';
+import 'package:provider/provider.dart';
+
+/// R19: the composition root. The only file that names an Http… class.
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  const store = FlutterSecureStore();
+  final signedIn = await store.readToken() != null;
+
+  late final AuthModel authModel;
+  final api = ApiClient(
+    http.Client(),
+    host: Env.apiHost,
+    store: store,
+    // Plain http is for a local server, and never leaves a debug build.
+    cleartext: kDebugMode && Env.apiCleartext,
+    // F3: a rejected token signs out; the auth gate then shows the login.
+    onUnauthorized: () => authModel.signOut(),
+  );
+
+  final AuthRepository auth = Env.useFakes
+      ? FakeAuthRepository()
+      : HttpAuthRepository(api);
+  authModel = AuthModel(auth, store, signedIn: signedIn);
+  // Also checks that the stored token is still good.
+  if (signedIn) unawaited(authModel.loadUser());
+
   runApp(
-    const MaterialApp(
-      title: 'ProductionFlow',
-      home: Scaffold(body: Center(child: Text('ProductionFlow'))),
+    MultiProvider(
+      providers: [ChangeNotifierProvider.value(value: authModel)],
+      child: const App(),
     ),
   );
 }

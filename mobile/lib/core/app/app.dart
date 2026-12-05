@@ -1,0 +1,70 @@
+import 'package:flutter/material.dart';
+import 'package:productionflow/core/app/home_screen.dart';
+import 'package:productionflow/core/app/routes.dart';
+import 'package:productionflow/features/auth/auth_model.dart';
+import 'package:productionflow/features/auth/login_screen.dart';
+import 'package:provider/provider.dart';
+
+/// The MaterialApp and the auth gate (F3): the one place that decides
+/// between the login screen and the app.
+class App extends StatefulWidget {
+  const App({super.key});
+
+  @override
+  State<App> createState() => _AppState();
+}
+
+class _AppState extends State<App> {
+  // The one literal colour; everything else comes from the scheme it seeds.
+  static const _seed = Colors.brown;
+
+  final _navigator = GlobalKey<NavigatorState>();
+  late final AuthModel _auth;
+  late bool _signedIn;
+
+  @override
+  void initState() {
+    super.initState();
+    _auth = context.read<AuthModel>()..addListener(_onAuthChanged);
+    _signedIn = _auth.signedIn;
+  }
+
+  @override
+  void dispose() {
+    _auth.removeListener(_onAuthChanged);
+    super.dispose();
+  }
+
+  // Signing in, signing out and a 401 all arrive here as one change of
+  // signedIn. Every screen of the other side is removed, so Back can never
+  // return to it.
+  void _onAuthChanged() {
+    if (_auth.signedIn == _signedIn) return;
+    _signedIn = _auth.signedIn;
+    _navigator.currentState?.pushNamedAndRemoveUntil(
+      _signedIn ? Routes.home : Routes.login,
+      (_) => false,
+    );
+  }
+
+  static Route<Object?> _route(RouteSettings s) => MaterialPageRoute<void>(
+    settings: s,
+    builder: (_) => switch (s.name) {
+      Routes.login => const LoginScreen(),
+      _ => const HomeScreen(),
+    },
+  );
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'ProductionFlow',
+    navigatorKey: _navigator,
+    theme: ThemeData(colorSchemeSeed: _seed),
+    darkTheme: ThemeData(colorSchemeSeed: _seed, brightness: Brightness.dark),
+    // R28: the first screen depends on the stored token.
+    initialRoute: _signedIn ? Routes.home : Routes.login,
+    // Exactly one initial route: '/login' must not also push '/' under it.
+    onGenerateInitialRoutes: (name) => [_route(RouteSettings(name: name))],
+    onGenerateRoute: _route,
+  );
+}

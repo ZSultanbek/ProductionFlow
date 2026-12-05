@@ -16,7 +16,9 @@ class EmptyView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-    child: Padding(
+    // Scrolls when it does not fit: at the largest system font the sentence
+    // and the button are taller than a small phone (F6).
+    child: SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
         mainAxisSize: MainAxisSize.min,

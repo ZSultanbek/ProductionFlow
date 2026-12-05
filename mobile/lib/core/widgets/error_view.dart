@@ -34,7 +34,8 @@ class ErrorView extends StatelessWidget {
     final back = error is NotFoundException ? onBack : null;
     final offline = error is NoConnectionException;
     return Center(
-      child: Padding(
+      // Scrolls when it does not fit, as EmptyView does (F6).
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,

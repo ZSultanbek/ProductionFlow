@@ -6,6 +6,7 @@ abstract final class Routes {
   static const String today = '/app';
   static const String projects = '/app/projects';
   static const String notifications = '/app/notifications';
+  static const String places = '/app/places';
 
   static String join(String code) => '/join/$code';
   static String project(String projectId) => '/app/projects/$projectId';

@@ -8,7 +8,7 @@ import '../../core/routes.dart';
 import '../../core/session.dart';
 import '../../core/theme.dart';
 
-/// The frame around every screen under /app: the three places a crew member
+/// The frame around every screen under /app: the four places a crew member
 /// goes, as a bottom bar on a phone and a rail on a desktop — the same
 /// destinations, put where the thumb or the cursor already is. Inbox carries
 /// the unread count.
@@ -35,6 +35,12 @@ class AppShell extends ConsumerWidget {
       route: Routes.projects,
     ),
     _Destination(
+      label: 'Places',
+      icon: Icons.explore_outlined,
+      selectedIcon: Icons.explore_rounded,
+      route: Routes.places,
+    ),
+    _Destination(
       label: 'Inbox',
       icon: Icons.notifications_none_rounded,
       selectedIcon: Icons.notifications_rounded,
@@ -47,8 +53,10 @@ class AppShell extends ConsumerWidget {
     // A project page and a call sheet both live under Projects.
     final index = path.startsWith(Routes.projects)
         ? 1
-        : path.startsWith(Routes.notifications)
+        : path.startsWith(Routes.places)
         ? 2
+        : path.startsWith(Routes.notifications)
+        ? 3
         : 0;
     // The badge on Inbox. Watching it here also keeps it refreshing while the
     // app is open (see inboxProvider).

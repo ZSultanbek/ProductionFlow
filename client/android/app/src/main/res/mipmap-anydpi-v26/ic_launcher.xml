@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 8+: the launcher crops this to its own shape (circle, squircle).
+     The clapperboard sits inside the safe zone, on the theme's brown.
+     The monochrome layer is what Android 13+ tints for themed icons.
+     Drawn by tool/icon/draw_icon.py. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+    <monochrome android:drawable="@mipmap/ic_launcher_monochrome" />
+</adaptive-icon>

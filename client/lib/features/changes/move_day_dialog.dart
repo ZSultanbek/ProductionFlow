@@ -7,6 +7,7 @@ import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../places/place_search_view.dart';
 import '../shooting_day/add_day_dialog.dart' show PickerField;
 
 /// Step one of moving a day (US-07): pick the new date, call time or place.
@@ -66,6 +67,14 @@ class _MoveDayDialogState extends ConsumerState<MoveDayDialog> {
     );
     if (picked != null && mounted) {
       setState(() => _callTime = callTimeKey(picked.hour, picked.minute));
+    }
+  }
+
+  /// The map search; the place picked becomes the new location.
+  Future<void> _findPlace() async {
+    final place = await pickPlace(context, initialQuery: _location.text.trim());
+    if (place != null && mounted) {
+      setState(() => _location.text = place.label);
     }
   }
 
@@ -161,6 +170,11 @@ class _MoveDayDialogState extends ConsumerState<MoveDayDialog> {
               decoration: InputDecoration(
                 labelText: 'Location',
                 errorText: _fieldErrors['location'],
+                suffixIcon: IconButton(
+                  tooltip: 'Search the map',
+                  icon: const Icon(Icons.travel_explore_rounded),
+                  onPressed: _busy ? null : _findPlace,
+                ),
               ),
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.done,

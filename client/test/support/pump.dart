@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:productionflow/core/places.dart';
 import 'package:productionflow/core/providers.dart';
 import 'package:productionflow/core/router.dart';
 import 'package:productionflow/core/session.dart';
 import 'package:productionflow/main.dart';
 
 import 'fake_backend.dart';
+import 'fake_places.dart';
 
 /// "Now" in every widget test: Monday 2 November 2026, nine in the morning.
 final DateTime testNow = DateTime(2026, 11, 2, 9);
@@ -20,6 +22,7 @@ Future<void> pumpApp(
   required FakeBackend backend,
   Session? session,
   String? location,
+  FakePlaces? places,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -28,6 +31,8 @@ Future<void> pumpApp(
         backendProvider.overrideWithValue(backend),
         sessionStoreProvider.overrideWithValue(MemorySessionStore(session)),
         clockProvider.overrideWithValue(() => testNow),
+        // Never the real map search in a test.
+        placeSearchProvider.overrideWithValue(places ?? FakePlaces()),
       ],
       child: const ProductionFlowApp(),
     ),

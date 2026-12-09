@@ -33,6 +33,17 @@ flutter run -d chrome --dart-define=USE_MOCK=true
 Any email and password log in, as the producer of a sample project. Useful for
 working on screens, and as a fallback if the demo server is asleep.
 
+## Places
+
+The Places tab, and the map button on every Location field, search
+OpenStreetMap through [Photon](https://photon.komoot.io): no key, no account,
+and the app talks to it directly, not through our API. Results near Almaty come
+first. A place's page shows a still map built from OpenStreetMap's own tiles,
+the days already planned there in your projects, and — for a producer — "Plan a
+shooting day here". Ported from `mobile/lib/features/places`; the code is
+`lib/core/places.dart` and `lib/features/places/`. With `USE_MOCK=true` the
+search answers from `lib/core/mock/fixtures/places.json` instead.
+
 ## Push notifications
 
 On Android the app gets a push when a day you are on moves, even when it is

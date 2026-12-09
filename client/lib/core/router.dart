@@ -8,6 +8,7 @@ import '../features/changes/changes_page.dart';
 import '../features/invite/join_page.dart';
 import '../features/landing/landing_page.dart';
 import '../features/notifications/notifications_page.dart';
+import '../features/places/places_page.dart';
 import '../features/projects/project_page.dart';
 import '../features/projects/projects_page.dart';
 import '../features/shooting_day/call_sheet_page.dart';
@@ -27,6 +28,7 @@ import 'session.dart';
 ///   /app/projects/:id              one project: days, invite link
 ///   /app/projects/:id/days/:dayId  the call sheet
 ///   /app/projects/:id/changes      the change feed
+///   /app/places                    search OpenStreetMap for locations
 ///   /app/notifications             my notifications
 final routerProvider = Provider<GoRouter>((ref) {
   // go_router wants a Listenable to know when to re-run redirect; this turns
@@ -76,6 +78,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, child) => AppShell(path: state.uri.path, child: child),
         routes: [
           GoRoute(path: Routes.today, builder: (context, state) => const TodayPage()),
+          GoRoute(path: Routes.places, builder: (context, state) => const PlacesPage()),
           GoRoute(
             path: Routes.notifications,
             builder: (context, state) => const NotificationsPage(),

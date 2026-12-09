@@ -7,6 +7,7 @@ import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../places/place_search_view.dart';
 
 /// Adds a shooting day to a project (US-04): a date, a call time, a location.
 /// Pops with the new [ShootingDay], or with nothing if cancelled.
@@ -15,16 +16,19 @@ import '../../core/widgets.dart';
 /// Once a day exists, changing them goes through the impact preview — by then
 /// there may be people attached who need to know.
 class AddDayDialog extends ConsumerStatefulWidget {
-  const AddDayDialog({super.key, required this.projectId});
+  const AddDayDialog({super.key, required this.projectId, this.initialLocation = ''});
 
   final String projectId;
+
+  /// Filled in when the day is planned from a place (the Places tab).
+  final String initialLocation;
 
   @override
   ConsumerState<AddDayDialog> createState() => _AddDayDialogState();
 }
 
 class _AddDayDialogState extends ConsumerState<AddDayDialog> {
-  final _location = TextEditingController();
+  late final _location = TextEditingController(text: widget.initialLocation);
 
   /// Kept as the API's strings from the moment they are picked, so nothing in
   /// between can shift them: "2026-10-04" and "07:30".
@@ -63,6 +67,14 @@ class _AddDayDialogState extends ConsumerState<AddDayDialog> {
     );
     if (picked != null && mounted) {
       setState(() => _callTime = callTimeKey(picked.hour, picked.minute));
+    }
+  }
+
+  /// The map search; the place picked becomes the location.
+  Future<void> _findPlace() async {
+    final place = await pickPlace(context, initialQuery: _location.text.trim());
+    if (place != null && mounted) {
+      setState(() => _location.text = place.label);
     }
   }
 
@@ -144,6 +156,11 @@ class _AddDayDialogState extends ConsumerState<AddDayDialog> {
                 labelText: 'Location',
                 helperText: 'Optional — you can add it later',
                 errorText: _fieldErrors['location'],
+                suffixIcon: IconButton(
+                  tooltip: 'Search the map',
+                  icon: const Icon(Icons.travel_explore_rounded),
+                  onPressed: _busy ? null : _findPlace,
+                ),
               ),
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.done,

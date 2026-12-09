@@ -35,6 +35,10 @@ dependencies:
   firebase_core: ^5.2.0
   firebase_messaging: ^17.1.0
 
+  # Opens a place on openstreetmap.org from the Places tab (the browser on
+  # the web, the maps or browser app on Android). First-party, Flutter team.
+  url_launcher: ^6.3.3
+
   # Part of the Flutter SDK. Used once, in main.dart, for usePathUrlStrategy():
   # real paths on the web (/join/abc) instead of /#/join/abc.
   flutter_web_plugins:

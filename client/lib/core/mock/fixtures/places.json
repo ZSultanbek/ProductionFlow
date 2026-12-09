@@ -1,0 +1,216 @@
+{
+  "_comment": "Sample places for USE_MOCK=true, shaped like Photon's GeoJSON answer. Positions are approximate.",
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "N",
+        "osm_id": 1001,
+        "osm_key": "amenity",
+        "osm_value": "peak",
+        "name": "Kok-Tobe",
+        "district": "Medeu District",
+        "city": "Almaty",
+        "country": "Kazakhstan"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          76.9785,
+          43.2297
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "W",
+        "osm_id": 1002,
+        "osm_key": "amenity",
+        "osm_value": "stadium",
+        "name": "Medeu",
+        "district": "Medeu District",
+        "city": "Almaty",
+        "country": "Kazakhstan"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.059,
+          43.1577
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "W",
+        "osm_id": 1003,
+        "osm_key": "amenity",
+        "osm_value": "square",
+        "name": "Republic Square",
+        "district": "Almaly District",
+        "city": "Almaty",
+        "country": "Kazakhstan"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          76.9454,
+          43.2381
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "W",
+        "osm_id": 1004,
+        "osm_key": "amenity",
+        "osm_value": "pedestrian",
+        "name": "Arbat",
+        "street": "Zhibek Zholy Street",
+        "district": "Almaly District",
+        "city": "Almaty",
+        "country": "Kazakhstan"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          76.9431,
+          43.2614
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "W",
+        "osm_id": 1005,
+        "osm_key": "amenity",
+        "osm_value": "university",
+        "name": "Kazakh-British Technical University",
+        "street": "Tole Bi Street",
+        "housenumber": "59",
+        "district": "Almaly District",
+        "city": "Almaty",
+        "country": "Kazakhstan"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          76.9442,
+          43.2557
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "W",
+        "osm_id": 1006,
+        "osm_key": "amenity",
+        "osm_value": "park",
+        "name": "Central Park",
+        "street": "Gogol Street",
+        "housenumber": "1",
+        "district": "Medeu District",
+        "city": "Almaty",
+        "country": "Kazakhstan"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          76.9678,
+          43.2617
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "N",
+        "osm_id": 1007,
+        "osm_key": "amenity",
+        "osm_value": "water",
+        "name": "Big Almaty Lake",
+        "city": "Almaty",
+        "country": "Kazakhstan"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          76.985,
+          43.051
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "W",
+        "osm_id": 1008,
+        "osm_key": "amenity",
+        "osm_value": "marketplace",
+        "name": "Green Bazaar",
+        "street": "Zhibek Zholy Street",
+        "housenumber": "53",
+        "district": "Medeu District",
+        "city": "Almaty",
+        "country": "Kazakhstan"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          76.9553,
+          43.265
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "W",
+        "osm_id": 1009,
+        "osm_key": "amenity",
+        "osm_value": "theatre",
+        "name": "Abai Opera House",
+        "street": "Kabanbay Batyr Street",
+        "housenumber": "110",
+        "district": "Almaly District",
+        "city": "Almaty",
+        "country": "Kazakhstan"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          76.946,
+          43.2479
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "N",
+        "osm_id": 1010,
+        "osm_key": "amenity",
+        "osm_value": "bus_station",
+        "name": "Sayran Bus Station",
+        "street": "Tole Bi Street",
+        "housenumber": "294",
+        "district": "Auezov District",
+        "city": "Almaty",
+        "country": "Kazakhstan"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          76.8676,
+          43.2367
+        ]
+      }
+    }
+  ]
+}
